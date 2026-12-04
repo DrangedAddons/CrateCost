@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.1
+- Shopping dock (ShoppingDock 0.11.0): the Shopping List button at the auction house is always there. **New** makes a list in the dock and **Add item** searches as you type. **Buy all at or under** a price each, with a spend target, both as gold, silver and copper boxes. CrateCost's lists work as before.
+
 ## 0.60.0
 - Rep plan: **Use writs** and **Use crates** ticks next to Scan AH (per character, both on by default). Untick one to plan with only the other: writs only, or Notarized Shipping Containers only. Containers need Friendly, so a crates-only plan below Friendly says to tick Use writs. One always stays ticked.
 

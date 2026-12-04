@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.2
+- Shopping dock (ShoppingDock 0.11.1): items that don't stack are priced each. A row of 83 at 77s each was read as one stack of 83 for 77s, so the dock skipped cheaper groups, counted one purchase as the whole group, and "Buy all at or under" could buy over your limit. The Add item list takes clicks.
+
 ## 0.60.1
 - Shopping dock (ShoppingDock 0.11.0): the Shopping List button at the auction house is always there. **New** makes a list in the dock and **Add item** searches as you type. **Buy all at or under** a price each, with a spend target, both as gold, silver and copper boxes. CrateCost's lists work as before.
 

@@ -205,8 +205,17 @@ function ns.RefreshHome()
     local lines = {
       { "To target", ws.targetName and (ws.need and (Num(ws.need) .. " rep to " .. ws.targetName)
         or ("|cff40ff40" .. ws.targetName .. " reached|r")) or (GREY .. "pick a target above|r") },
-      { "Shipping Label quest", ws.labelDone and "|cff40ff40done|r" or "|cffffd100not done: +2,000 rep|r" },
-      (p and (p.spent or 0) > 0) and { "Best writs used today", "|cffff4040" .. p.spent .. "|r" } or {},
+      (function()
+        -- the one-time camp quests: how many are done, and the rep the rest still give
+        local done, left = 0, 0
+        for _, s in ipairs(ws.quests or {}) do
+          if s.done then done = done + 1 else left = left + s.q.rep end
+        end
+        local n = #(ws.quests or {})
+        if n == 0 then return {} end
+        return { "Camp quests", done == n and ("|cff40ff40all " .. n .. " done|r")
+          or ("|cffffd100" .. done .. " of " .. n .. " done: +" .. Num(left) .. " rep|r") }
+      end)(),
     }
     if p then
       local c = p.containers
@@ -254,7 +263,7 @@ function ns.RefreshHome()
 
   if ws then
     Fill(tiles[3], {
-      { "Done today", ws.done .. " of " .. ws.total },
+      { "Writs done", ws.done .. " of " .. ws.total },
       { "Writs you have", ws.held > 0 and Num(ws.held) or (GREY .. "none|r") },
       { "Cheapest rep", ws.best and ns.Money(math.floor(ws.best.per + 0.5)) or (GREY .. "no prices|r") },
       { GREY .. (ws.best and ws.best.name or "") .. "|r" },

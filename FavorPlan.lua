@@ -15,7 +15,6 @@ local PROWS, ROW_H, TOP, FOOT = 22, 18, 84, 150
 local LEFT_W = 330
 local PLAN_W = 800
 local LEVEL = { Apprentice = 10, Journeyman = 10, Expert = 20, Artisan = 35 }
-local LABEL_QUESTS, LABEL_FAVOR = { 98247, 98248 }, 50
 local GREY = "|cff808080"
 
 local f, plan
@@ -84,12 +83,22 @@ local function Sealed()
 end
 
 local function LabelDone()
-  if not (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) then return true end
-  for _, q in ipairs(LABEL_QUESTS) do
-    local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, q)
-    if not ok or done then return true end
+  local qs = ns.CampQuestState()
+  return not (qs.label and not qs.label.done)
+end
+
+-- The camp quests that pay favor for filling crates (Shipping Label, You're Hired!), not done
+-- yet: the favor plan fills crates anyway, so their favor comes with it.
+-- { { name, favor, crates (fills still to do) }, ... }, total favor
+local function CrateQuests()
+  local out, favor = {}, 0
+  for _, s in ipairs(ns.CampQuestState()) do
+    if not s.done and s.q.crates then
+      out[#out + 1] = { name = s.q.name, favor = s.q.favor, crates = s.left }
+      favor = favor + s.q.favor
+    end
   end
-  return false
+  return out, favor
 end
 
 -- One crate kind: Cost(n, taken) = what filling n of it costs (crates you hold and materials in
@@ -159,7 +168,9 @@ end
 -- another once its cheap crates or bundles run out); near the end, a crate that finishes it for
 -- less wins. { picks = { { c, n, cost, pay, upFront, bundle, qty, bundleID, held, guess, crafted } },
 -- favor, cost (net), pay, upFront, guess, short }
-local function Mix(need)
+-- `byCount`: `need` is a number of crates (the cheapest fills, whatever favor they pay), for the
+-- camp quests that ask for crates.
+local function Mix(need, byCount)
   local m = { picks = {}, favor = 0, cost = 0, pay = 0, upFront = 0 }
   local level = UnitLevel and UnitLevel("player") or 60
   local kinds = {}
@@ -186,10 +197,10 @@ local function Mix(need)
       local before = n > 1 and k.Cost(n - 1, taken) or 0
       if cost and before then
         local extra = cost - before
-        local r = extra / k.c.favor
+        local r = byCount and extra or extra / k.c.favor
         if not rate or r < rate then rateK, rate = i, r end
         -- one crate that reaches the target
-        if k.c.favor >= left and (not fin or extra < fin) then finK, fin = i, extra end
+        if not byCount and k.c.favor >= left and (not fin or extra < fin) then finK, fin = i, extra end
       end
     end
     local pick = rateK
@@ -198,7 +209,7 @@ local function Mix(need)
     counts[pick] = (counts[pick] or 0) + 1
     local _, _, _, _, use = kinds[pick].Cost(counts[pick], Taken(pick))
     uses[pick] = use or {}
-    got = got + kinds[pick].c.favor
+    got = got + (byCount and 1 or kinds[pick].c.favor)
   end
   m.short = got < need
   for i, n in pairs(counts) do
@@ -218,17 +229,18 @@ local function Mix(need)
   table.sort(m.picks, function(a, b) return a.cost / (a.n * a.c.favor) < b.cost / (b.n * b.c.favor) end)
   return m
 end
--- for the rep plan's container favor
+-- for the rep plan's container favor, and the camp quests' crate fills
 ns.FavorMix = Mix
+ns.FillMix = function(n) return Mix(n, true) end
 
 local function MakePlan(target)
   local have = FavorHave()
   local sealedN, sealedFavor, sealedPay = Sealed()
   if not ns.PlanUseOwned() then sealedN, sealedFavor, sealedPay = 0, 0, 0 end
-  local label = not LabelDone() and LABEL_FAVOR or nil
+  local quests, questFavor = CrateQuests()
   local p = { target = target, have = have, sealed = sealedN, sealedFavor = sealedFavor, sealedPay = sealedPay,
-    label = label }
-  p.need = math.max(0, target - have - sealedFavor - (label or 0))
+    quests = quests, questFavor = questFavor }
+  p.need = math.max(0, target - have - sealedFavor - questFavor)
   local m = Mix(p.need)
   p.picks, p.favor, p.cost, p.pay, p.upFront, p.guess, p.short = m.picks, m.favor, m.cost, m.pay, m.upFront, m.guess, m.short
   return p
@@ -274,11 +286,11 @@ local function Lines(p)
       lines[#lines + 1] = { want = w, run = run }
     end
   end
-  if p.need > 0 or #p.picks > 0 or p.sealed > 0 or p.label then
+  if p.need > 0 or #p.picks > 0 or p.sealed > 0 or #p.quests > 0 then
     lines[#lines + 1] = { head = "How to get it" }
   end
   if p.sealed > 0 then lines[#lines + 1] = { sealed = true } end
-  if p.label then lines[#lines + 1] = { label = true } end
+  for _, q in ipairs(p.quests) do lines[#lines + 1] = { quest = q } end
   for _, pick in ipairs(p.picks) do lines[#lines + 1] = { pick = pick } end
   return lines
 end
@@ -315,7 +327,8 @@ local function Fill()
     local r, ln = f.rows[i], lines[f.offset + i]
     r.pick = (ln and ln.pick) or false
     r.want = (ln and ln.want) or false
-    r.kind = (ln and ((ln.sealed and "sealed") or (ln.label and "label"))) or false
+    r.kind = (ln and ((ln.sealed and "sealed") or (ln.quest and "quest"))) or false
+    r.quest = (ln and ln.quest) or false
     if not ln then
       r:Hide()
     else
@@ -347,10 +360,12 @@ local function Fill()
         r.how:SetText(GREY .. "already filled, in your bags|r")
         r.favor:SetText(Num(p.sealedFavor))
         r.cost:SetText((p.sealedPay or 0) > 0 and ("|cff40ff40+" .. ns.Money(p.sealedPay) .. "|r") or (GREY .. "free|r"))
-      elseif ln.label then
-        r.name:SetText("   |cffffd100Shipping Label quest (one time)|r")
-        r.how:SetText(GREY .. "comes with your first filled crate|r")
-        r.favor:SetText(Num(p.label))
+      elseif ln.quest then
+        local q = ln.quest
+        r.name:SetText("   |cffffd100" .. q.name .. " quest (one time)|r")
+        r.how:SetText(GREY .. (q.crates == 1 and "comes with your next filled crate"
+          or ("with " .. q.crates .. " of the crates you fill")) .. "|r")
+        r.favor:SetText(Num(q.favor))
         r.cost:SetText(GREY .. "free|r")
       else
         local pick = ln.pick
@@ -368,7 +383,7 @@ local function Fill()
     end
   end
   if p then
-    local extra = (p.sealed > 0 and p.sealedFavor or 0) + (p.label or 0)
+    local extra = (p.sealed > 0 and p.sealedFavor or 0) + (p.questFavor or 0)
     local n = 0
     for _, k in ipairs(p.picks) do n = n + k.n end
     f.total:SetText(string.format("%d crates to fill, %s favor%s", n, Num(p.favor + extra),
@@ -571,10 +586,16 @@ local function Build()
       elseif self.kind == "sealed" then
         GameTooltip:AddLine("Sealed Crates")
         GameTooltip:AddLine("Crates you've already filled. Hand them in at the camp for their favor.", 1, 1, 1, true)
-      elseif self.kind == "label" then
-        GameTooltip:AddLine("Shipping Label quest")
-        GameTooltip:AddLine("Your first filled crate gives a Shipping Label. Deliver it at the camp for 50 "
-          .. "Merchant's Favor (and 2,000 rep), once per character.", 1, 1, 1, true)
+      elseif self.kind == "quest" then
+        local q = self.quest
+        GameTooltip:AddLine(q.name .. " quest")
+        if q.name == "Shipping Label" then
+          GameTooltip:AddLine("Your first filled crate gives a Shipping Label. Deliver it at the camp for 50 "
+            .. "Merchant's Favor (and 2,000 rep), once per character.", 1, 1, 1, true)
+        else
+          GameTooltip:AddLine("After the Shipping Label: fill and hand in 3 more crates for 25 Merchant's Favor "
+            .. "(and 3,000 rep), once per character. The plan's crates do it.", 1, 1, 1, true)
+        end
       elseif self.pick then
         local pick, c = self.pick, self.pick.c
         GameTooltip:AddLine("Waylaid Crate: " .. c.name)

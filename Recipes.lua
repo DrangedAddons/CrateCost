@@ -322,7 +322,7 @@ ns.Recipes = {
 ns.FavorItems = {
   {"Reins of the Pack Kodo", 6000, 4, 60, "Mount", "Needs Journeyman Riding", 262766},
   {"Packmule Treat", 1500, 3, 0, "Pet", "", 284664},
-  {"Advertising License Application", 1200, 2, 0, "Title", "", 270887},
+  {"Advertising License Application", 1200, 2, 0, "Toy", "Quest for a Tradeskill Sign toy", 270887},
   {"Durotar Supply and Logistics Tabard", 200, 4, 0, "Tabard", "Horde", 262764},
   {"Azeroth Commerce Authority Tabard", 200, 4, 0, "Tabard", "Alliance", 262765},
   {"Alchemy Certification", 1000, 0, 0, "Title", "Needs 300 Alchemy", 271621},

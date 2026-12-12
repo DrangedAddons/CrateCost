@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.61.0
+Rep maths updated for the reworked Merchant's Favor system (wow-professions.com, December 2026):
+- **Writs give more rep and are once per character.** 175 Journeyman, 225 Expert, 300 Artisan (was 75/125/200). Each of the 150 writs can be done once ever, so the plan no longer treats them as dailies: writs you've done are left out for good, and "regenerate tomorrow" is gone. If what's left can't reach the target, the plan says so.
+- **New camp quests in the rep plan.** After the Shipping Label come You're Hired! (fill 3 more crates: 3,000 rep, 25 favor, Friendly) and Special Deliveries (fulfil 3 writs: 4,000 rep, 30 favor, Honored). The plan does the ones you haven't done first. You're Hired!'s crates are the cheapest to fill from the AH, listed under the quest with their cost and on the shopping list. Their favor and the quests' favor count towards the receipts. The quests' crate and writ counts come from your quest log. Use writs off skips Special Deliveries; Use crates off skips the crate quests.
+- The checklist has steps for each camp quest, and the container count works out what the quests paid. Home shows the camp quests done and the rep still in them.
+- The favor plan counts You're Hired!'s 25 favor alongside the Shipping Label's 50.
+- Artisan crate favor (20 raw, 40 crafted) is confirmed, no longer an estimate.
+- Fixed: the Alliance Shipping Label item wasn't counted as in your bags.
+- Writ list: the Writs and To target columns are gone (they assumed repeating one writ daily). The Today column is now Done.
+- Checked against the guide with no change needed: every crate's bundles and amounts, and the whole favor vendor (308 recipes, mount, pet, tabards, license, certifications). The Advertising License is listed as a toy.
+
 ## 0.60.4
 - The **Fill crates** and **Notarized Shipping Containers** windows close in combat, with the X or Esc. Their Fill / Make container button was a secure button inside the window, which made the game lock the whole window during a fight. The click now lands on a cover placed over the button from outside the window. The button looks and works the same out of combat; in combat it tells you to click again after the fight (the game doesn't let an addon use items in combat).
 

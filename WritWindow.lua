@@ -12,20 +12,18 @@ local SUB = 28
 -- grouped: the writ | the route (Buy / Craft toggle: the item, total, per rep, rating)
 -- | the rep target | what you have
 local COLS = {
-  { key = "name", title = "Writ", x = 10, ownedX = 107, w = 175, justify = "LEFT" },
-  { key = "prof", title = "Profession", x = 190, ownedX = 287, w = 84, justify = "LEFT" },
-  { key = "rank", title = "Rank", x = 279, ownedX = 376, w = 66, justify = "LEFT", desc = false },
-  { key = "skill", title = "Skill", x = 350, ownedX = 447, w = 30, justify = "RIGHT", desc = false },
-  { key = "rep", title = "Rep", x = 385, ownedX = 482, w = 30, justify = "RIGHT", desc = true },
-  { key = "writ", title = "Writ cost", ownedTitle = "Who", ownedX = 10, ownedJustify = "LEFT", x = 420, w = 92, justify = "RIGHT", desc = false, money = true },
-  { key = "item", title = "Buy item", craftTitle = "Craft item", x = 530, w = 92, justify = "RIGHT", desc = false, money = true },
-  { key = "total", title = "Total cost", x = 627, w = 96, justify = "RIGHT", desc = false, money = true },
-  { key = "per", title = "Per rep", x = 728, w = 92, justify = "RIGHT", desc = false, money = true },
-  { key = "rating", title = "Rating", x = 825, w = 55, justify = "RIGHT", desc = true },
-  { key = "need", title = "Writs", x = 898, w = 40, justify = "RIGHT", desc = false },
-  { key = "target", title = "To target", x = 943, w = 100, justify = "RIGHT", desc = false, money = true },
-  { key = "have", title = "Have", x = 1061, w = 36, justify = "RIGHT", desc = true },
-  { key = "done", title = "Today", x = 1102, w = 52, justify = "CENTER", desc = true },
+  { key = "name", title = "Writ", x = 10, ownedX = 107, w = 320, justify = "LEFT" },
+  { key = "prof", title = "Profession", x = 335, ownedX = 432, w = 84, justify = "LEFT" },
+  { key = "rank", title = "Rank", x = 424, ownedX = 521, w = 66, justify = "LEFT", desc = false },
+  { key = "skill", title = "Skill", x = 495, ownedX = 592, w = 30, justify = "RIGHT", desc = false },
+  { key = "rep", title = "Rep", x = 530, ownedX = 627, w = 30, justify = "RIGHT", desc = true },
+  { key = "writ", title = "Writ cost", ownedTitle = "Who", ownedX = 10, ownedJustify = "LEFT", x = 565, w = 92, justify = "RIGHT", desc = false, money = true },
+  { key = "item", title = "Buy item", craftTitle = "Craft item", x = 675, w = 92, justify = "RIGHT", desc = false, money = true },
+  { key = "total", title = "Total cost", x = 772, w = 96, justify = "RIGHT", desc = false, money = true },
+  { key = "per", title = "Per rep", x = 873, w = 92, justify = "RIGHT", desc = false, money = true },
+  { key = "rating", title = "Rating", x = 970, w = 55, justify = "RIGHT", desc = true },
+  { key = "have", title = "Have", x = 1043, w = 36, justify = "RIGHT", desc = true },
+  { key = "done", title = "Done", x = 1084, w = 52, justify = "CENTER", desc = true },
 }
 local RANKS = { "Journeyman", "Expert", "Artisan" }
 local RANK_ORDER = { Journeyman = 1, Expert = 2, Artisan = 3 }
@@ -130,7 +128,7 @@ local function Count(id)
   return ok and n or 0
 end
 
-local function DoneToday(e)
+local function WritDone(e)
   if not (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) then return false end
   local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, e.quest)
   return ok and done or false
@@ -241,7 +239,7 @@ end
 -- These change without a price update: done flags (on quest turn-in) and bag counts.
 local function Live()
   for _, e in ipairs(Entries()) do
-    e.done = DoneToday(e)
+    e.done = WritDone(e)
     if ns.OwnedWhere then
       e.haveWrit, e.writWhere = ns.OwnedWhere(e.writ)
     else
@@ -347,13 +345,6 @@ local function UpdateNeed()
   end
 end
 
--- How many of this writ reach the target, and what that costs.
-local function ToTarget(e)
-  if not needRep or Owning() then return nil end
-  local n = math.ceil(needRep / e.rep)
-  local total = select(2, Route(e))
-  return n, total and total * n or nil
-end
 
 local function Num(n)
   return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n)
@@ -387,11 +378,10 @@ end
 
 
 ---------------------------------------------------------------------------------------------
--- Plan: the cheapest writs you can do now that reach the rep target. Each writ is a daily, so
--- each is used once and writs done today are left out; when they can't reach the target the
--- plan says how far they get, and Regenerate the next day plans the rest. The writs it would
--- have used if they weren't done yet are listed too, in red, outside the cost: they show when
--- the best writs are already used up. The plan is kept until Regenerate (or a new target).
+-- Plan: the camp quests, then the cheapest writs (and containers) that reach the rep target.
+-- Each writ can be done once per character, so writs you've done are left out; when what's
+-- left can't reach the target the plan says how far it gets. The plan is kept until
+-- Regenerate (or a new target).
 -- A writ's k-th copy costs what k copies cost less what k-1 cost: writs you have first (free),
 -- then bought up the AH listings (Depth.lua, else Auctionator's price); the item likewise,
 -- minus the items in your bags, or crafted when you have the profession and that's cheaper.
@@ -426,7 +416,7 @@ local function CopiesCost(e, k, canCraft)
 end
 
 -- copies[rep] = { { e, k, cost }, ... } for up to `days` days, cheapest first per rank.
--- `cd`: writs done today miss day 1.
+-- `cd`: writs you have done are left out (each writ is once per character).
 local function Copies(days, profs, cd)
   local groups, capacity = {}, 0
   for _, e in ipairs(Entries()) do
@@ -500,9 +490,9 @@ local function SortPlan(list)
 end
 
 -- { need, days, cost, rep, short, list = { { day, e, cost, crafted, owned }, ... } } or nil
--- `cd`: writs done today miss day 1 (their copies start on day 2).
+-- `cd`: writs you have done are left out.
 local function BuildPlan(need, profs, cd)
-  -- one day: each writ once. Regenerate tomorrow for the rest.
+  -- each writ once, ever
   local groups, capacity = Copies(1, profs, cd)
   local short = capacity < need
   local counts, cost = Choose(groups, math.min(need, capacity))
@@ -523,23 +513,41 @@ local function BuildPlan(need, profs, cd)
   return plan
 end
 
--- The plan around today's cooldowns, plus `spent`: the writs done today that the plan would
--- have used today without the cooldowns. Those go in day 1 marked .spent, outside the cost,
--- rep and cart.
--- The one-time Shipping Label: the first crate you fill or writ you start gives one; delivering
--- it to the camp pays 2,000 rep (and 50 Merchant's Favor), once per character. Quests 98247
--- (Alliance) / 98248 (Horde), as Waylaid Auction Helper tracks them; the label is item 280180.
--- Rep from wow-professions.com and other Forever guides (beta data).
-local LABEL_QUESTS, LABEL_REP, LABEL_ITEM = { 98247, 98248 }, 2000, 280180
-
--- nil when it's done (or the client can't tell: don't nag), else { rep, have = label in bags }.
-local function LabelStep()
-  if not (C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted) then return nil end
-  for _, q in ipairs(LABEL_QUESTS) do
-    local ok, done = pcall(C_QuestLog.IsQuestFlaggedCompleted, q)
-    if not ok or done then return nil end
+-- The one-time camp quests (Quests.lua) still to do, in chain order: the Shipping Label (your
+-- first crate, or the first writ you start), You're Hired! (3 more crates) and Special
+-- Deliveries (3 writs). They come first: 9,000 rep for 4 crates and 3 of the plan's writs. A
+-- quest the options rule out (Use crates or Use writs off) ends the chain there.
+-- { list = { { q, left, have, byWrit } }, rep, favor, crates (fills), writs (at least this many) }
+local function PlanQuests(need, useWrits, useCrates)
+  local out = { list = {}, rep = 0, favor = 0, crates = 0, writs = 0 }
+  for _, s in ipairs(ns.CampQuestState()) do
+    if not s.done then
+      if out.rep >= need then break end
+      local q = s.q
+      local e = { q = q, left = s.left, have = s.have }
+      if q.key == "label" then
+        if not s.have then
+          if useCrates then
+            out.crates = out.crates + 1
+          elseif useWrits then
+            e.byWrit = true
+            out.writs = math.max(out.writs, 1)
+          else
+            break
+          end
+        end
+      elseif q.crates then
+        if not useCrates then break end
+        out.crates = out.crates + s.left
+      else
+        if not useWrits then break end
+        out.writs = math.max(out.writs, s.left)
+      end
+      out.list[#out.list + 1] = e
+      out.rep, out.favor = out.rep + q.rep, out.favor + q.favor
+    end
   end
-  return { rep = LABEL_REP, have = Count(LABEL_ITEM) > 0 }
+  return out
 end
 
 -- Notarized Shipping Containers: from Friendly, a Forged Delivery Receipt (15 Merchant's Favor
@@ -615,7 +623,7 @@ local function FavorPrice()
   end
   return pf
 end
--- best[u] = the least writs (one each, not done today) cost for at least u * 25 rep, u up to
+-- best[u] = the least writs (one each, not done yet) cost for at least u * 25 rep, u up to
 -- ceil(need / 25): a knapsack over every writ copy.
 local function WritCosts(groups, need)
   local N = math.ceil(need / 25)
@@ -650,21 +658,29 @@ function ns.PlanUseCrates() return RepOpt("repUseCrates") end
 local function MakePlan(need)
   local profs = MyProfessions()
   local useWrits, useCrates = ns.PlanUseWrits(), ns.PlanUseCrates()
-  -- the Shipping Label first: it covers the first 2,000 rep for nothing (assumed done)
-  local label = LabelStep()
-  local after = label and math.max(0, need - label.rep) or need
-  -- writs only until Friendly: containers need Friendly
-  local gate = math.max(0, math.min(after, FRIENDLY - ((standing and standing.value) or 0) - (label and label.rep or 0)))
+  -- the camp quests first, and the cheapest crates to fill for them
+  local qp = PlanQuests(need, useWrits, useCrates)
+  local fills = qp.crates > 0 and ns.FillMix and ns.FillMix(qp.crates) or nil
+  if fills and #fills.picks == 0 then fills = nil end
+  local after = math.max(0, need - qp.rep)
+  -- containers need Friendly: whatever the Shipping Label and You're Hired! leave of the way
+  -- there comes from writs
+  local early = 0
+  for _, e in ipairs(qp.list) do if e.q.key ~= "deliveries" then early = early + e.q.rep end end
+  local gate = math.max(0, math.min(after, FRIENDLY - ((standing and standing.value) or 0) - early))
   -- past Friendly: the cheapest mix of writs and containers. Favor is priced at the cheapest
   -- crate first, then again at what earning that much really costs (crates up the listings).
+  -- The quests' favor and their crates' favor count towards the receipts.
   local nCont, cont, mix = 0, nil, nil
-  local have = FavorHave()
+  local have = FavorHave() + qp.favor + (fills and fills.favor or 0)
   local pf = FavorPrice()
   -- crates the favor step buys, by kind (so the empty crates come from what's left)
   local function Used(m)
     local u = {}
-    for _, pk in ipairs(m and m.picks or {}) do
-      u[pk.c.id] = (u[pk.c.id] or 0) + math.max(0, pk.n - (pk.held or 0))
+    for _, src in ipairs({ m, fills }) do
+      for _, pk in ipairs(src and src.picks or {}) do
+        u[pk.c.id] = (u[pk.c.id] or 0) + math.max(0, pk.n - (pk.held or 0))
+      end
     end
     return u
   end
@@ -694,7 +710,7 @@ local function MakePlan(need)
     end
     -- a first guess at the favor's price, then the real one: the crates for that much favor
     -- picked one at a time from the listings (ns.FavorMix), and once more for the final amount
-    nCont = Pick(pf)
+    nCont = Pick(pf, Used(nil))
     local earn = math.max(0, nCont * CONTAINER_FAVOR - have)
     mix = earn > 0 and ns.FavorMix and ns.FavorMix(earn) or nil
     if mix and #mix.picks > 0 then
@@ -716,10 +732,36 @@ local function MakePlan(need)
     plan = BuildPlan(writNeed, profs, true)
     if not plan then return nil end
   end
+  -- at least the writs the quests need (Special Deliveries: 3), the cheapest left over
+  if useWrits and #plan.list < qp.writs then
+    local inPlan = {}
+    for _, it in ipairs(plan.list) do inPlan[it.e] = true end
+    local spare = {}
+    for _, g in pairs((Copies(1, profs, true))) do
+      for _, c in ipairs(g) do if not inPlan[c.e] then spare[#spare + 1] = c end end
+    end
+    table.sort(spare, function(x, y) return x.cost < y.cost end)
+    for _, c in ipairs(spare) do
+      if #plan.list >= qp.writs then break end
+      local _, crafted = CopiesCost(c.e, 1, PlanCanCraft(c.e, profs))
+      table.insert(plan.list, { day = 1, e = c.e, cost = c.cost, crafted = crafted,
+        owned = ns.PlanUseOwned() and (c.e.haveWrit or 0) > 0 })
+      plan.cost = plan.cost + c.cost
+      plan.rep = plan.rep + c.e.rep
+    end
+  end
   plan.need = need
-  plan.label = label
   plan.gate = gate
-  if label then plan.rep = plan.rep + label.rep end
+  plan.quests = qp.list
+  plan.fills = fills
+  plan.rep = plan.rep + qp.rep
+  -- money: you buy everything first; the crates' turn-in silver comes back after
+  plan.upFront, plan.back = plan.cost, 0
+  if fills then
+    plan.cost = plan.cost + fills.cost
+    plan.upFront = plan.upFront + fills.upFront
+    plan.back = plan.back + fills.pay
+  end
   if nCont > 0 then
     local byId = {}
     for k = 1, nCont do byId[cont.ids[k]] = (byId[cont.ids[k]] or 0) + 1 end
@@ -735,30 +777,21 @@ local function MakePlan(need)
       upFront = cont.crates[nCont] + (mix and mix.upFront or favorCost),
       crateGuess = cont.guess[nCont], favorGuess = (not mix and earn > 0) or (mix and (mix.guess or mix.short)) or false }
     plan.cost = plan.cost + plan.containers.cost
+    plan.upFront = plan.upFront + plan.containers.upFront
+    plan.back = plan.back + plan.containers.pay
     plan.rep = plan.rep + nCont * CONTAINER_REP
-    -- the target's reached with containers, whatever the writs alone could do
-    plan.short = plan.rep < need
   end
-  if not useWrits then
-    plan.short = plan.rep < need
-    -- below Friendly with writs off: containers can't start, nothing gets you there
-    plan.blocked = gate > 0
-  end
-  local ideal = writNeed > 0 and BuildPlan(writNeed, profs, false) or nil
+  -- writs are once per character: short means no writs (or crates on the AH) left to reach it
+  plan.short = plan.rep < need
+  -- below Friendly with writs off and no quests to get there: containers can't start
+  plan.blocked = not useWrits and gate > 0
   plan.spent = 0
-  for _, it in ipairs(ideal and ideal.list or {}) do
-    if it.day == 1 and it.e.done then
-      it.spent = true
-      table.insert(plan.list, it)
-      plan.spent = plan.spent + 1
-    end
-  end
   SortPlan(plan.list)
   -- stage per writ: best value first, the ones that get you to Friendly, then the rest
   local got = 0
   for _, it in ipairs(plan.list) do
     it.stage = got < gate and 1 or 2
-    if not it.spent then got = got + it.e.rep end
+    got = got + it.e.rep
   end
   return plan
 end
@@ -804,8 +837,6 @@ local function SortValue(e, key)
   if key == "per" then return select(3, Route(e)) end
   if key == "have" then return e.haveWrit * 1000 + e.haveItem end
   if key == "done" then return e.done and 1 or 0 end
-  if key == "need" then return (ToTarget(e)) end
-  if key == "target" then return select(2, ToTarget(e)) end
   return e[key]
 end
 
@@ -943,15 +974,7 @@ local function AddWritLines(tt, e, titled)
   AddFillLines(tt, e)
   tt:AddDoubleLine("Total", MoneyOr(e.total), 1, 0.82, 0, 1, 1, 1)
   AddRatingLine(tt, e)
-  UpdateNeed()
-  local n, cost = ToTarget(e)
-  if n then
-    local t = STANDINGS[Target()]
-    tt:AddDoubleLine("To " .. t[4] .. t[2] .. "|r: " .. Num(needRep) .. " rep",
-      n .. " of this writ" .. (cost and (", " .. ns.Money(cost)) or "") .. " (" .. n .. " days, it's a daily)",
-      1, 0.82, 0, 1, 1, 1)
-  end
-  if DoneToday(e) then tt:AddLine("Done today.", 0.25, 1, 0.25) end
+  if WritDone(e) then tt:AddLine("Done: each writ can be done once per character.", 0.25, 1, 0.25) end
 end
 
 -- The odds for envelope `s`, coloured: "Best 76%  Good 9%  Fair 16%" on one line, plus one
@@ -1158,10 +1181,6 @@ function Draw()
       SetMoney(row, "item", item, nil, none)
       SetMoney(row, "total", total, e.writPrice and "" or GREY, none)
       SetMoney(row, "per", per, e.writPrice and "" or GREY, none)
-      local n, cost = ToTarget(e)
-      c.need:SetText(n and (n .. "x") or "")
-      SetMoney(row, "target", cost, e.writPrice and "" or GREY,
-        Target() and (needRep and NONE or "|cff40ff40reached|r") or (GREY .. "-|r"))
       c.rating:SetText(label and (color .. label .. "|r" .. (e.writPrice and "" or GREY .. "*|r")) or "")
       local have = ""
       if e.haveWrit > 0 then have = "|cff40ff40W|r " end
@@ -1201,7 +1220,6 @@ end
 local function UpdateHeaders()
   for _, h in ipairs(headers) do
     local title = (Owning() and h.col.ownedTitle) or (Crafting() and h.col.craftTitle) or h.col.title
-    if h.col.key == "target" and Target() then title = "To " .. STANDINGS[Target()][2] end
     ns.UI.HeaderText(h, title, h.col.key == view.sort, view.desc)
   end
   frame.profBtn.text:SetText(view.prof == "mine" and "My professions" or view.prof or "All professions")
@@ -1257,8 +1275,8 @@ function ns.RefreshWrits()
   table.sort(list, Compare)
   local done = 0
   for _, e in ipairs(Entries()) do if e.done then done = done + 1 end end
-  frame.count:SetText(string.format("%d shown  |  %d done today", #list, done))
-  -- target line: the cheapest shown writ to repeat daily until the target
+  frame.count:SetText(string.format("%d shown  |  %d of %d done", #list, done, #Entries()))
+  -- target line: the rep to go and the plan
   local plan = ""
   local t = Target()
   frame.planBtn:SetEnabled(needRep ~= nil and not Owning())
@@ -1266,13 +1284,13 @@ function ns.RefreshWrits()
     plan = STANDINGS[t][4] .. STANDINGS[t][2] .. "|r: " .. Num(needRep) .. " rep to go.  "
     local p = CurrentPlan()
     if p then
-      plan = plan .. string.format("Plan: %s%d writs, %s%s%s.",
-        (p.label and ("|cffffd100Shipping Label quest (+" .. Num(p.label.rep) .. ")|r, then ") or "")
+      plan = plan .. string.format("Plan: %s%d writs, %s%s.",
+        (#p.quests > 0 and ("|cffffd100" .. #p.quests .. " camp quests|r + ") or "")
           .. (p.containers and (p.containers.n .. " containers + ") or ""),
         PlanCount(p), ns.Money(p.cost),
-        (p.spent or 0) > 0 and string.format(", |cffff4040%d of the best already done today|r", p.spent) or "",
         p.short and (" |cffff4040- gets " .. Num(p.rep) .. " rep; "
-          .. (p.blocked and "containers need Friendly, tick Use writs|r" or "regenerate tomorrow for the rest|r")) or "")
+          .. (p.blocked and "containers need Friendly, tick Use writs|r"
+            or "not enough writs left or crates on the AH for the rest|r")) or "")
     else
       plan = plan .. GREY .. "No plan: no writ has a price yet.|r"
     end
@@ -1338,7 +1356,7 @@ local function Build()
     view.offset = view.offset - delta * 3
     Draw()
   end)
-  -- bag counts and done-today flags; prices are re-read on their own timer
+  -- bag counts and done flags; prices are re-read on their own timer
   local pending = false
   for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "UPDATE_FACTION" }) do
     if not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(ev) then
@@ -1390,7 +1408,7 @@ local function Build()
   local l1 = UI.Check(frame, "Writ on the AH", rb, 12,
     "Only writs with an Auctionator price. The rest are rated on the item alone (marked *).", g1, s1)
   local g3, s3 = Flag("hideDone")
-  local l2 = UI.Check(frame, "Hide done today", l1, 8, "Each writ is a daily quest.", g3, s3)
+  local l2 = UI.Check(frame, "Hide done", l1, 8, "Writs you've done. Each writ can be done once per character.", g3, s3)
 
   -- Scan AH: the writs' and their items' listings (Depth.lua, shared with /crates)
   frame.scanBtn = ScanButton(frame, l2, 14)
@@ -1478,8 +1496,8 @@ local function Build()
   pbtn:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -TOP - VISIBLE * ROW_H - 58)
   pbtn:SetText("Plan")
   pbtn:SetScript("OnClick", function() ns.ShowWritPlan() end)
-  UI.Tip(pbtn, "Plan", "The cheapest writs that reach your target in the fewest days: all today "
-    .. "when today's writs can reach it. Writs you have come first; items are bought up the AH "
+  UI.Tip(pbtn, "Plan", "The camp quests, then the cheapest writs you haven't done and containers that "
+    .. "reach your target. Writs you have come first; items are bought up the AH "
     .. "listings (Scan AH on /crates) or crafted when you have the profession and it's cheaper.")
   frame.planBtn = pbtn
   frame.plan = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
@@ -1497,12 +1515,12 @@ end
 
 local PROWS, PROW_H, PTOP, PFOOT = 22, 18, 84, 150
 local pf, ShowCD
--- Show the writs already done today in the plan window (per character, default on).
+-- Show the plan's writs handed in since it was made (per character, default on).
 ShowCD = function()
   return not (type(CrateCostCharDB) == "table" and CrateCostCharDB.planHideCD)
 end
 
--- The plan's rows, best value first. Writs done today show only when ShowCD(); the footer has
+-- The plan's rows, best value first. Writs done since the plan show only when ShowCD(); the footer has
 -- the totals.
 -- Label, the writs to Friendly, then Friendly onwards (containers, then the other writs). The
 -- stage headings only when the plan has stages.
@@ -1512,7 +1530,14 @@ local function PlanLines(p)
   local past = false
   for _, it in ipairs(p.list) do if it.stage == 2 and not it.spent then past = true end end
   local staged = (p.gate or 0) > 0 and (p.containers or past)
-  if p.label then lines[#lines + 1] = { label = p.label } end
+  -- the camp quests first; You're Hired! (and the label, by crate) with the crates to fill
+  if #p.quests > 0 then lines[#lines + 1] = { head = "Camp quests (one time)" } end
+  for _, q in ipairs(p.quests) do
+    lines[#lines + 1] = { quest = q }
+    if q.q.key == "hired" and p.fills then
+      for _, pk in ipairs(p.fills.picks) do lines[#lines + 1] = { fill = pk } end
+    end
+  end
   if p.blocked then
     lines[#lines + 1] = { head = "To Friendly: " .. Num(p.gate) .. " rep, writs only: tick Use writs" }
   end
@@ -1551,7 +1576,8 @@ local function FillPlan()
   for i = 1, PROWS do
     local r, ln = pf.rows[i], lines[pf.offset + i]
     r.it = (ln and ln.it) or false
-    r.label = (ln and ln.label) or false
+    r.quest = (ln and ln.quest) or false
+    r.fill = (ln and ln.fill) or false
     r.cont = (ln and ln.cont) or false
     r.step = (ln and ln.step) or false
     r.mixPick = (ln and ln.pick) or false
@@ -1611,38 +1637,45 @@ local function FillPlan()
         r.cost:SetText(((c.crateGuess or c.favorGuess) and "~" or "") .. ns.Money(c.upFront))
       end
       r:Show()
-    elseif ln.label then
-      -- the one-time Shipping Label quest, before any writ
-      r.name:SetText("   |cffffd100Shipping Label quest (one time)|r")
-      -- the label comes with the plan's first writ (starting it gives one), else filling a crate
-      local first
-      for _, x in ipairs(p.list) do
-        if not x.spent and not x.e.done then first = x break end
-      end
-      local src = not ln.label.have and not first and ns.FavorSource and ns.FavorSource(1) or nil
-      if ln.label.have then
-        r.how:SetText("|cff40ff40deliver your label|r")
-        r.cost:SetText(GREY .. "free|r")
-      elseif first then
-        r.how:SetText(GREY .. "start " .. first.e.name .. "|r")
-        r.cost:SetText(GREY .. "with the writ|r")
-      elseif src then
-        r.how:SetText(GREY .. "buy + fill 1 " .. src.name .. "|r")
-        r.cost:SetText(ns.Money(src.total))
+    elseif ln.quest then
+      -- a one-time camp quest: what it takes, its rep (the crates' cost is on their own rows)
+      local q = ln.quest
+      r.name:SetText("   |cffffd100" .. q.q.name .. "|r")
+      if q.q.key == "label" then
+        if q.have then
+          r.how:SetText("|cff40ff40deliver your label|r")
+        elseif q.byWrit then
+          r.how:SetText(GREY .. "start the plan's first writ|r")
+        else
+          r.how:SetText(GREY .. "fill 1 crate (below)|r")
+        end
+      elseif q.q.crates then
+        r.how:SetText(GREY .. "fill and hand in " .. q.left .. " more crates|r")
       else
-        r.how:SetText(GREY .. "fill a crate or start a writ|r")
-        r.cost:SetText("")
+        r.how:SetText(GREY .. "fulfil " .. q.left .. " of the plan's writs|r")
       end
-      r.rep:SetText("|cffffd100" .. Num(ln.label.rep) .. "|r")
+      r.rep:SetText("|cffffd100" .. Num(q.q.rep) .. "|r")
       r.per:SetText("")
+      r.cost:SetText(GREY .. "+" .. q.q.favor .. "|r" .. (ns.FavorIcon and ns.FavorIcon() or ""))
+      r.addBtn:Hide()
+      r:Show()
+    elseif ln.fill then
+      -- the cheapest crates to fill for the quests
+      local pk = ln.fill
+      r.name:SetText("      Fill " .. pk.n .. "x " .. pk.c.name .. ", hand in"
+        .. ((pk.held or 0) > 0 and (GREY .. "  (" .. pk.held .. " you have)|r") or ""))
+      r.how:SetText(GREY .. (pk.crafted and "craft " or "") .. pk.qty .. " " .. pk.bundle .. " each|r")
+      r.rep:SetText(GREY .. "+" .. Num(pk.n * pk.c.favor) .. "|r" .. (ns.FavorIcon and ns.FavorIcon() or ""))
+      r.per:SetText("")
+      r.cost:SetText((pk.guess and "~" or "") .. ns.Money(pk.upFront))
       r.addBtn:Hide()
       r:Show()
     else
       local it, e = ln.it, ln.it.e
       local per = ns.Money(math.floor(it.cost / e.rep + 0.5))
       if it.spent then
-        -- one of the best, but already filled today: red, outside the cost
-        r.name:SetText("   |cffff4040" .. e.name .. " (already filled today)|r")
+        -- done before the plan (not made any more): red, outside the cost
+        r.name:SetText("   |cffff4040" .. e.name .. " (already done)|r")
         r.how:SetText("|cffff4040not in the cost|r")
         r.rep:SetText("|cffff4040" .. e.rep .. "|r")
         r.per:SetText("|cffff4040" .. per .. "|r")
@@ -1666,10 +1699,8 @@ local function FillPlan()
   local guess = p and p.containers and (p.containers.crateGuess or p.containers.favorGuess)
   pf.note:SetText(guess and "|cffff9933~ = more than the AH scan read, so the price is too low: Scan AH on the writs "
     .. "window (it reads what the plan needs, then remakes it).|r"
-    or "Each writ is a daily. Prices: AH listings when scanned (Scan AH), else Auctionator.")
-  local cd = p and p.spent or 0
-  pf.cd:SetText(cd > 0 and string.format("|cffff4040%d of the best already filled today|r%s", cd,
-    ShowCD() and "" or " (hidden)") or "")
+    or "Each writ can be done once per character. Prices: AH listings when scanned (Scan AH), else Auctionator.")
+  pf.cd:SetText("")
   local t = Target()
   pf.targetBtn.text:SetText(t and (STANDINGS[t][4] .. STANDINGS[t][2] .. "|r") or "No target")
   local st = standing
@@ -1684,14 +1715,15 @@ local function FillPlan()
   end
   if p then
     pf.title:SetText("Rep plan")
-    pf.total:SetText(string.format("%d writs%s, %s rep%s", PlanCount(p),
+    pf.total:SetText(string.format("%s%d writs%s, %s rep%s",
+      #p.quests > 0 and (#p.quests .. " camp quests + ") or "", PlanCount(p),
       p.containers and (" + " .. p.containers.n .. " containers") or "", Num(p.rep),
       p.short and (p.blocked and " |cffff4040(containers need Friendly: tick Use writs)|r"
-        or " |cffff4040(short of the target: regenerate tomorrow)|r") or ""))
-    -- you buy everything first; the favor crates' turn-in silver comes back after
+        or " |cffff4040(short: not enough writs left or crates on the AH)|r") or ""))
+    -- you buy everything first; the crates' turn-in silver comes back after
     local c = p.containers
-    local back = c and c.pay or 0
-    ns.UI.PlanMoney(pf, p.cost - (c and c.cost or 0) + (c and c.upFront or 0), back, c and (c.crateGuess or c.favorGuess))
+    ns.UI.PlanMoney(pf, p.upFront or p.cost, p.back or 0,
+      (c and (c.crateGuess or c.favorGuess)) or (p.fills and p.fills.guess))
   else
     pf.title:SetText("Rep plan")
     pf.total:SetText(needRep and "No writ has a price yet." or (t and "Target reached." or "Pick a target standing."))
@@ -1732,7 +1764,7 @@ local function ContainerItems(c, items, step, onlyPick, pool)
   end
 end
 
--- The whole plan's buys (not the writs already filled today), for review, then an Auctionator
+-- The whole plan's buys (not the writs already done), for review, then an Auctionator
 -- shopping list, in the order of the plan's steps, so buying from the top never gets ahead of a
 -- step you haven't reached: the writs to Friendly (each writ, then its fill), the containers'
 -- favor crates and bundles, their empty crates, then the writs after Friendly.
@@ -1744,6 +1776,8 @@ local function PlanShopping(p)
       if not it.spent and not (it.e.done and it.day == 1) and (it.stage or 2) == stage then EntryItems(it, items, pool) end
     end
   end
+  -- the camp quests' crates first
+  if p.fills then ContainerItems({ mix = p.fills, byId = {} }, items, "favor", nil, pool) end
   Writs(1)
   if p.containers then
     ContainerItems(p.containers, items, "favor", nil, pool)
@@ -1780,12 +1814,13 @@ function ns.WritDepthWants()
   return wants
 end
 
--- For the Home view: { done, total (writs), held, best (cheapest writ entry not done today),
+-- For the Home view: { done, total (writs), held, best (cheapest writ entry not done yet),
 -- standing, standingText, target, targetName, need, labelDone, plan }.
 function ns.WritStatus()
   Calc() Live() UpdateNeed()
   local st = { done = 0, total = #Entries(), held = 0, standing = standing, target = Target(),
-    need = needRep, labelDone = LabelStep() == nil }
+    need = needRep, quests = ns.CampQuestState() }
+  st.labelDone = not (st.quests.label and not st.quests.label.done)
   for _, e in ipairs(Entries()) do
     if e.done then st.done = st.done + 1 end
     st.held = st.held + (e.haveWrit or 0)
@@ -1829,7 +1864,7 @@ function ns.ShowWritPlan()
     end)
     pf.standing = pf:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     pf.standing:SetPoint("LEFT", pf.title, "RIGHT", 24, 0)
-    -- filter row: the target standing, then the done-today check and Regenerate on the right
+    -- filter row: the target standing, then the done check and Regenerate on the right
     local tl = pf:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
     tl:SetPoint("TOPLEFT", 18, UI.FILTER_Y - 3)
     tl:SetText("Target:")
@@ -1906,21 +1941,21 @@ function ns.ShowWritPlan()
       pf.offset = 0
       FillPlan()
     end)
-    -- show / hide writs on cooldown (done today)
+    -- show / hide the plan's writs handed in since it was made
     local cb = CreateFrame("CheckButton", nil, pf, "UICheckButtonTemplate")
     cb:SetSize(22, 22)
     cb:SetPoint("BOTTOMLEFT", 14, 34)
     local cbl = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     cbl:SetPoint("LEFT", cb, "RIGHT", 2, 0)
-    cbl:SetText("Show writs done today")
+    cbl:SetText("Show writs already done")
     cb:SetScript("OnClick", function(self)
       if type(CrateCostCharDB) ~= "table" then CrateCostCharDB = {} end
       CrateCostCharDB.planHideCD = not self:GetChecked() or nil
       pf.offset = 0
       FillPlan()
     end)
-    ns.UI.Tip(cb, "Show writs done today", "The writs the plan would have used today but you've already "
-      .. "filled (red, outside the cost), and the ones handed in since the plan was made. Untick to hide them.")
+    ns.UI.Tip(cb, "Show writs already done", "The plan's writs you've handed in since it was made. "
+      .. "Untick to hide them.")
     pf.showCD = cb
     local ah = ns.UI.PlanAtAHCheck(pf, cb, 0)
     ah:ClearAllPoints()
@@ -1994,19 +2029,41 @@ function ns.ShowWritPlan()
       r:EnableMouse(true)
       -- the writ's full tooltip, as on the writ list, then its place in the plan
       r:SetScript("OnEnter", function(self)
-        if self.label then
+        if self.quest or self.fill then
           local horde = UnitFactionGroup and UnitFactionGroup("player") == "Horde"
+          local npc = horde and "Dokimi" or "Marcy Baker"
           GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-          GameTooltip:AddLine("Shipping Label quest")
-          GameTooltip:AddLine("The first time you fill a Waylaid Crate or start a Craftsman's Writ you get a "
-            .. "Shipping Label. Deliver it to " .. (horde and "Dokimi at Durotar Supply and Logistics"
-            or "Marcy Baker at the Azeroth Commerce Authority") .. " for 2,000 reputation and 50 Merchant's "
-            .. "Favor. Once per character, so do it first: the plan's writs cover the rest.", 1, 1, 1, true)
-          if self.label.have then
-            GameTooltip:AddLine("You have the label: deliver it.", 0.25, 1, 0.25)
+          if self.fill then
+            local pk = self.fill
+            GameTooltip:AddLine("Waylaid Crate: " .. pk.c.name)
+            GameTooltip:AddLine("One of the cheapest crates to fill for the camp quests. Buy " .. pk.n
+              .. ((pk.held or 0) > 0 and (" (" .. pk.held .. " you have)") or "") .. ", fill each with " .. pk.qty
+              .. " " .. pk.bundle .. ", hand them to " .. npc .. ": " .. Num(pk.n * pk.c.favor)
+              .. " favor, which counts towards the receipts.", 1, 1, 1, true)
+            GameTooltip:AddDoubleLine("You pay", ns.Money(pk.upFront), 1, 1, 1, 1, 1, 1)
+            if (pk.pay or 0) > 0 then
+              GameTooltip:AddDoubleLine("Turn-in silver back", "-" .. ns.Money(pk.pay), 1, 1, 1, 0.25, 1, 0.25)
+            end
+            GameTooltip:Show()
+            return
+          end
+          local q = self.quest
+          GameTooltip:AddLine(q.q.name .. " (one time)")
+          if q.q.key == "label" then
+            GameTooltip:AddLine("Your first filled Waylaid Crate (or the first Craftsman's Writ you start) gives "
+              .. "a Shipping Label. Deliver it to " .. npc .. ".", 1, 1, 1, true)
+            if q.have then GameTooltip:AddLine("You have the label: deliver it.", 0.25, 1, 0.25) end
+          elseif q.q.key == "hired" then
+            GameTooltip:AddLine("After the label: fill and hand in 3 more crates to " .. npc .. ". With the label "
+              .. "it takes you to Friendly.", 1, 1, 1, true)
           else
-            GameTooltip:AddLine("Starting the plan's first writ gives you the label, so it costs nothing extra.",
-              0.6, 0.6, 0.6, true)
+            GameTooltip:AddLine("After You're Hired!: fulfil 3 Craftsman's Writs, then return to " .. npc
+              .. ". It takes you to Honored. The plan's cheapest writs do it.", 1, 1, 1, true)
+          end
+          GameTooltip:AddDoubleLine("Reputation", Num(q.q.rep), 1, 1, 1, 1, 1, 1)
+          GameTooltip:AddDoubleLine("Merchant's Favor", Num(q.q.favor), 1, 1, 1, 1, 1, 1)
+          if q.left and q.left > 0 and q.q.key ~= "label" then
+            GameTooltip:AddDoubleLine("Still to do", q.left, 1, 1, 1, 1, 1, 1)
           end
           GameTooltip:Show()
           return
@@ -2071,7 +2128,7 @@ function ns.ShowWritPlan()
           .. (it.crafted and "craft" or "buy") .. " " .. (e.qty > 1 and (e.qty .. "x ") or "") .. "item",
           ns.Money(it.cost), 1, 1, 1, 1, 1, 1)
         GameTooltip:AddDoubleLine("Per rep", ns.Money(math.floor(it.cost / e.rep + 0.5)), 1, 1, 1, 1, 1, 1)
-        if e.done then GameTooltip:AddLine("Done today: on cooldown until the daily reset.", 1, 0.5, 0.25) end
+        if e.done then GameTooltip:AddLine("Done: each writ can be done once per character.", 1, 0.5, 0.25) end
         GameTooltip:Show()
         ns.AlignTitleRating(GameTooltip)
       end)

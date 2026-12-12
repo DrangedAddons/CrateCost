@@ -2,7 +2,7 @@
 ## Title: CrateCost
 ## Notes: Waylaid Crates: Auctionator prices for each bundle, Merchant's Favor, and a crate list sorted by cost per favor with a shopping cart, and every Merchant's Favor recipe.
 ## Author: Dranged
-## Version: 0.60.4
+## Version: 0.61.0
 ## Dependencies: Auctionator
 ## OptionalDeps: Syndicator, EllesmereUIBags
 ## X-DrangedAddons-Games: _forever_
@@ -21,6 +21,7 @@ Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
 Data.lua
 Recipes.lua
+Quests.lua
 CrateCost.lua
 Depth.lua
 UI.lua

@@ -5,7 +5,7 @@ local _, ns = ...
 -- count where it has one ("12 / 90 crates") that rises as you go. Hover a step for details.
 --
 -- Everything is read from the game; nothing is ticked by hand:
---   quests and writs: handed in (a writ done during the plan stays done past the daily reset);
+--   quests and writs: handed in (the camp quests' crate and writ counts from the quest log);
 --   Sealed Crates: how many have left your bags;
 --   receipts, notarized containers: counted in your bags by name;
 --   empty crates: Waylaid Crates in your bags;
@@ -28,7 +28,7 @@ local ICON_DONE = "Interface\\RaidFrame\\ReadyCheck-Ready"
 local ICON_WAIT = "Interface\\COMMON\\Indicator-Gray"     -- a step to come
 local ICON_NOW = "Interface\\COMMON\\Indicator-Yellow"     -- the step you're on
 local RECEIPT, CONTAINER = "Forged Delivery Receipt", "Notarized Shipping Container"
-local CONTAINER_REP, RECEIPT_FAVOR, LABEL_REP, LABEL_FAVOR = 50, 15, 2000, 50
+local CONTAINER_REP, RECEIPT_FAVOR = 50, 15
 
 local function Num(n) return BreakUpLargeNumbers and BreakUpLargeNumbers(n) or tostring(n) end
 
@@ -130,8 +130,11 @@ local function RepSteps()
   if not p then return nil end
   local stand = ws.standing
   local stamp = (ws.target or 0) .. ":" .. #p.list .. ":" .. math.floor(p.cost or 0)
+  local qs = ws.quests or {}
   local st = State("rep", stamp, function()
-    return { rep = stand.value, favor = FavorHave(), label = ws.labelDone,
+    local done = {}
+    for _, s in ipairs(qs) do if s.done then done[s.q.key] = true end end
+    return { rep = stand.value, favor = FavorHave(), label = ws.labelDone, quests = done,
       target = stand.value + (ws.need or 0) }
   end)
   local start = st.start
@@ -139,17 +142,61 @@ local function RepSteps()
   local function Add(s) steps[#steps + 1] = Mark(st, s) end
   local pool = ns.MatPool(ns.PlanUseMats())
 
-  -- the Shipping Label comes with the first writ: its step sits under that writ's, indented
-  local labelPending = p.label and true or false
+  local npc = Horde() and "Dokimi" or "Marcy Baker"
+  -- the camp quests: rep and favor they paid since the plan was made (not the containers')
+  local questRep, questFavor = 0, 0
+  local startQ = start.quests or {}
+  for _, s in ipairs(qs) do
+    if s.done and not startQ[s.q.key] then
+      questRep, questFavor = questRep + s.q.rep, questFavor + s.q.favor
+    end
+  end
+  -- favor from the quests' own crates, as far as they've been handed in
+  local hired = qs.hired
+  local fillFavor = 0
+  if p.fills and hired and not startQ.hired then
+    local frac = hired.done and 1 or ((hired.got or 0) / math.max(1, (hired.got or 0) + (hired.left or 0)))
+    fillFavor = math.floor(p.fills.favor * frac)
+  end
+  -- a label from a writ: its step sits under the plan's first writ, indented
+  local labelPending = false
   local function Label(e)
     labelPending = false
-    local npc = Horde() and "Dokimi" or "Marcy Baker"
     Add({ id = "label", child = e and true or false, done = ws.labelDone,
       text = e and ("Deliver its Shipping Label to " .. npc) or "Do the Shipping Label quest",
       note = "+2,000 rep",
       tip = { e and ("Starting " .. e.name .. " gives you a Shipping Label (once per character).")
-          or "Start a writ (or fill a crate) to get a Shipping Label.",
+          or "Fill a crate (or start a writ) to get a Shipping Label.",
         "Deliver it to " .. npc .. " at the camp: +2,000 rep and 50 Merchant's Favor." } })
+  end
+  for _, q in ipairs(p.quests or {}) do
+    local live = qs[q.q.key] or {}
+    if q.q.key == "label" then
+      if q.byWrit then labelPending = true else Label(nil) end
+    elseif q.q.key == "hired" then
+      Add({ id = "quest:hired", text = "You're Hired!: fill and hand in crates", unit = "crates",
+        done = live.done, have = live.got or 0, need = (live.got or 0) + (live.left or q.left),
+        act = { "Fill", function() ns.ShowFillCrates() end },
+        tip = { "Fill and hand in " .. q.left .. " more crates to " .. npc .. " (after the Shipping Label).",
+          "+3,000 rep and 25 Merchant's Favor: with the label, Friendly.",
+          "Counted from the quest in your log." } })
+      if not live.done then
+        -- the cheapest crates for it, with their materials
+        for _, pk in ipairs(p.fills and p.fills.picks or {}) do
+          Add({ id = "fill:" .. pk.c.name, child = true, text = "Fill " .. pk.n .. "x " .. pk.c.name,
+            item = pk.c.id, verb = "Fill " .. pk.n .. "x ",
+            subs = Subs(pool, pk.bundleID, pk.bundle, pk.qty * pk.n, pk.crafted),
+            tip = { "Buy " .. pk.n .. " Waylaid Crate: " .. pk.c.name .. ((pk.held or 0) > 0 and (" (" .. pk.held
+              .. " you have)") or "") .. ", fill each with " .. pk.qty .. " " .. pk.bundle .. ".",
+              "Costs " .. ns.Money(pk.upFront) .. "." } })
+        end
+      end
+    else
+      Add({ id = "quest:deliveries", text = "Special Deliveries: fulfil writs", unit = "writs",
+        done = live.done, have = live.got or 0, need = (live.got or 0) + (live.left or q.left),
+        tip = { "Fulfil " .. q.left .. " Craftsman's Writs (the plan's below), then return to " .. npc .. ".",
+          "+4,000 rep and 30 Merchant's Favor: Honored.", "Counted from the quest in your log." } })
+    end
   end
   local writRep = 0
   local function Writs(stage)
@@ -175,7 +222,6 @@ local function RepSteps()
   -- the containers: worked out from rep, favor and what's in your bags
   local c = p.containers
   if c then
-    local labelGain = (p.label and st.seen.label and not start.label) and LABEL_REP or 0
     local repGain = stand.value - start.rep
     -- stage-2 writs come after the containers, but count what's done so far
     for _, it in ipairs(p.list) do
@@ -183,7 +229,7 @@ local function RepSteps()
         writRep = writRep + it.e.rep
       end
     end
-    local handed = math.max(0, math.floor((repGain - writRep - labelGain) / CONTAINER_REP))
+    local handed = math.max(0, math.floor((repGain - writRep - questRep) / CONTAINER_REP))
     local notarized = CountByName(CONTAINER)
     local receipts = CountByName(RECEIPT)
     -- crates of each kind still to fill for the favor (not empties for the containers)
@@ -191,8 +237,8 @@ local function RepSteps()
     if c.mix then
       -- favor earned since the plan (what you have now, plus what the receipts cost you), given
       -- to the crate kinds in the plan's order
-      local labelFavor = (p.label and st.seen.label and not start.label) and LABEL_FAVOR or 0
-      local earned = FavorHave() - start.favor - labelFavor + RECEIPT_FAVOR * (receipts + notarized + handed)
+      local earned = FavorHave() - start.favor - questFavor - fillFavor
+        + RECEIPT_FAVOR * (receipts + notarized + handed)
       for _, pk in ipairs(c.mix.picks) do
         local filled = math.max(0, math.min(pk.n, math.floor(earned / pk.c.favor)))
         toFill[pk.c.id] = (toFill[pk.c.id] or 0) + (pk.n - filled)
@@ -251,8 +297,11 @@ local function FavorSteps()
   local p = fs and fs.plan
   if not p then return nil end
   local stamp = p.target .. ":" .. #p.picks .. ":" .. math.floor(p.cost or 0)
+  local qs = ns.CampQuestState()
   local st = State("favor", stamp, function()
-    return { favor = fs.have, sealed = p.sealed, label = fs.labelDone }
+    local done = {}
+    for _, s in ipairs(qs) do if s.done then done[s.q.key] = true end end
+    return { favor = fs.have, sealed = p.sealed, label = fs.labelDone, quests = done }
   end)
   local start = st.start
   local steps = {}
@@ -265,11 +314,16 @@ local function FavorSteps()
       tip = { "Already filled, in your bags: " .. Num(p.sealedFavor) .. " favor.", "Counted as they leave your bags." } })
     earned = earned - handed * (p.sealedFavor / p.sealed)
   end
-  if p.label then
-    Add({ id = "label", text = "Do the Shipping Label quest", done = fs.labelDone,
-      tip = { "Your first filled crate gives a Shipping Label: 50 favor (and 2,000 rep).",
-        "Deliver it to " .. (Horde() and "Dokimi" or "Marcy Baker") .. "." } })
-    if fs.labelDone and not start.label then earned = earned - LABEL_FAVOR end
+  -- the camp quests that come with filling crates (Shipping Label, You're Hired!)
+  local startQ = start.quests or (start.label and { label = true }) or {}
+  for _, q in ipairs(p.quests or {}) do
+    local live = q.name == "Shipping Label" and qs.label or qs.hired or {}
+    Add({ id = "quest:" .. q.name, text = "Do the " .. q.name .. " quest", done = live.done,
+      tip = { q.name == "Shipping Label" and "Your first filled crate gives a Shipping Label: 50 favor (and 2,000 rep)."
+          or "Fill and hand in 3 more crates after the label: 25 favor (and 3,000 rep).",
+        "Hand in to " .. (Horde() and "Dokimi" or "Marcy Baker") .. "." } })
+    local key = live.q and live.q.key
+    if live.done and key and not startQ[key] then earned = earned - live.q.favor end
   end
   -- the crates: the favor earned since the plan, given to them in order
   for _, pick in ipairs(p.picks) do

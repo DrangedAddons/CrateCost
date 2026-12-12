@@ -12,6 +12,9 @@ Save the pages first:
   done"""
 import re, sys, os, html, collections
 
+# Reputation per writ rank, from wow-professions.com (December 2026).
+REP = {'Journeyman': 175, 'Expert': 225, 'Artisan': 300}
+
 page, srcdir, dest = sys.argv[1:4]
 s = open(page, encoding='utf-8').read()
 
@@ -40,7 +43,8 @@ for m in re.finditer(r'<table', s):
             name=html.unescape(re.search(r'Writ: ([^<]+)</a>', w).group(1)).strip(),
             item=int(req.group(1)), qty=int(req.group(2)),
             skill=int(text(d['Crafting Skill']) or 0), rank=text(d['Writ Level']),
-            rep=int(text(d['Reputation'])), recipient=rec))
+            # rep by rank: wow-professions.com, December 2026 (the source pages still have the old 75/125/200)
+            rep=REP.get(text(d['Writ Level'])) or int(text(d['Reputation'])), recipient=rec))
 
 # endgametools.com profession pages: item -> (makes, profession, reagents). The first recipe
 # for an item wins (the pages list low skill first).
@@ -115,7 +119,7 @@ local _, ns = ...
 -- Sealed envelopes (a random writ of that rank) and the reputation a writ of that rank gives.
 ns.WritRanks = {
 ''')
-    for r, rep in (('Journeyman', 75), ('Expert', 125), ('Artisan', 200)):
+    for r, rep in sorted(REP.items(), key=lambda x: x[1]):
         f.write('  %s = { rep = %d, sealed = %d },\n' % (r, rep, RANKS[r]))
     f.write('''}
 

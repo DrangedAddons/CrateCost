@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.61.1
+- Shopping dock (ShoppingDock 0.12.0): over-price warning. A buy costing 1.5x the planned price or more asks first; **Warn at** at the bottom of the dock sets the multiplier.
+
 ## 0.61.0
 Rep maths updated for the reworked Merchant's Favor system (wow-professions.com, December 2026):
 - **Writs give more rep and are once per character.** 175 Journeyman, 225 Expert, 300 Artisan (was 75/125/200). Each of the 150 writs can be done once ever, so the plan no longer treats them as dailies: writs you've done are left out for good, and "regenerate tomorrow" is gone. If what's left can't reach the target, the plan says so.

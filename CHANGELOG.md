@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.3
+- Shopping dock (ShoppingDock 0.11.2): the Buy button's price is right-aligned, apart from the label.
+
 ## 0.60.2
 - Shopping dock (ShoppingDock 0.11.1): items that don't stack are priced each. A row of 83 at 77s each was read as one stack of 83 for 77s, so the dock skipped cheaper groups, counted one purchase as the whole group, and "Buy all at or under" could buy over your limit. The Add item list takes clicks.
 

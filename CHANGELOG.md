@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.60.4
+- The **Fill crates** and **Notarized Shipping Containers** windows close in combat, with the X or Esc. Their Fill / Make container button was a secure button inside the window, which made the game lock the whole window during a fight. The click now lands on a cover placed over the button from outside the window. The button looks and works the same out of combat; in combat it tells you to click again after the fight (the game doesn't let an addon use items in combat).
+
 ## 0.60.3
 - Shopping dock (ShoppingDock 0.11.2): the Buy button's price is right-aligned, apart from the label.
 

@@ -301,29 +301,111 @@ local function Begin(sec, j)
   SecUpdate(sec)
 end
 
--- `name` for the secure button; `w` wide. sec.makeJob() (optional) makes the job on the first click.
+-- The button you see is a plain one. Your click lands on a secure cover on top of it. The cover
+-- sits on UIParent and is placed by screen position: a secure button inside a window, or anchored
+-- to it, makes the whole window protected, and then neither its X nor Esc can close it in combat.
+-- The cover is hidden as combat starts and whenever its button is hidden or disabled.
+local covers = {}
+
+local function PlaceCover(c)
+  local t = c.target
+  local l, b, w, h = t:GetLeft(), t:GetBottom(), t:GetWidth(), t:GetHeight()
+  if not (l and b and w and h) then return false end
+  local s = t:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local key = l * s .. "," .. b * s .. "," .. w * s .. "," .. h * s
+  if c.placed ~= key then
+    c:ClearAllPoints()
+    c:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", l * s, b * s)
+    c:SetSize(w * s, h * s)
+    c.placed = key
+  end
+  local strata = t:GetFrameStrata()
+  if c:GetFrameStrata() ~= strata then c:SetFrameStrata(strata) end
+  local level = math.min(t:GetFrameLevel() + 5, 9999)
+  if c:GetFrameLevel() ~= level then c:SetFrameLevel(level) end
+  return true
+end
+
+local function DropCover(c)
+  c:SetScript("OnUpdate", nil)
+  c:Hide()
+  c.target:UnlockHighlight()
+  c.target:SetButtonState("NORMAL")
+end
+
+-- the cover's OnUpdate while it's shown: follow the button as the window moves, go when it goes
+local function TrackCover(c)
+  if Combat() then return end
+  local t = c.target
+  if t:IsVisible() and t:IsEnabled() then PlaceCover(c) else DropCover(c) end
+end
+
+-- PLAYER_REGEN_DISABLED comes just before the combat lockdown: the last moment a cover can hide
+local coverWatch = CreateFrame("Frame")
+coverWatch:RegisterEvent("PLAYER_REGEN_DISABLED")
+coverWatch:SetScript("OnEvent", function()
+  for _, c in ipairs(covers) do DropCover(c) end
+end)
+
+local function NewCover(sec, name)
+  local run = sec.run
+  local c = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
+  c.target = run
+  c:SetSize(1, 1)
+  c:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
+  c:RegisterForClicks("AnyUp")
+  c:SetAttribute("useOnKeyDown", false)
+  c:SetAttribute("type", "macro")
+  c:SetAttribute("macrotext", "")
+  c:Hide()
+  -- the next item, worked out from the bags as they are now
+  c:SetScript("PreClick", function(self)
+    if Combat() then return end
+    local m
+    if run:IsVisible() and run:IsEnabled() then
+      if not sec.job and sec.makeJob then
+        local j = sec.makeJob()
+        if j then Begin(sec, j) end
+      end
+      m = sec.job and sec.job.next(Bags(), sec.job.state)
+    end
+    self:SetAttribute("macrotext", m or "")
+  end)
+  -- the plain button never sees the mouse under the cover: hand its hover and pressed look on
+  c:SetScript("OnEnter", function() run:LockHighlight() end)
+  c:SetScript("OnLeave", function() run:UnlockHighlight() run:SetButtonState("NORMAL") end)
+  c:HookScript("OnMouseDown", function() run:SetButtonState("PUSHED") end)
+  c:HookScript("OnMouseUp", function() run:SetButtonState("NORMAL") end)
+  covers[#covers + 1] = c
+  return c
+end
+
+-- `name` for the secure cover; `w` wide. sec.makeJob() (optional) makes the job on the first click.
 local function RunSection(parent, name, w)
   local sec = CreateFrame("Frame", nil, parent)
   sec:SetSize(w, 52)
   sec.trackW, sec.job = w, false
-  local run = CreateFrame("Button", name, sec, "SecureActionButtonTemplate,UIPanelButtonTemplate")
+  local run = CreateFrame("Button", nil, sec, "UIPanelButtonTemplate")
   run:SetSize(w, 26)
   run:SetPoint("TOP", 0, 0)
-  run:RegisterForClicks("AnyUp")
-  run:SetAttribute("useOnKeyDown", false)
-  run:SetAttribute("type", "macro")
-  run:SetAttribute("macrotext", "")
-  -- the next item, worked out from the bags as they are now
-  run:SetScript("PreClick", function(self)
-    if Combat() then return end
-    if not sec.job and sec.makeJob then
-      local j = sec.makeJob()
-      if j then Begin(sec, j) end
-    end
-    local m = sec.job and sec.job.next(Bags(), sec.job.state)
-    self:SetAttribute("macrotext", m or "")
+  -- reached only with no cover over it, which is in combat
+  run:SetScript("OnClick", function()
+    if Combat() then ns.Print("the game doesn't let an addon use items in combat. Click again after the fight.") end
   end)
   sec.run = run
+  -- puts the cover on (made here the first time, out of combat) while the button can be clicked
+  sec:SetScript("OnUpdate", function()
+    if Combat() or not run:IsEnabled() then return end
+    local c = sec.cover
+    if not c then
+      c = NewCover(sec, name)
+      sec.cover = c
+    end
+    if not c:IsShown() and PlaceCover(c) then
+      c:Show()
+      c:SetScript("OnUpdate", TrackCover)
+    end
+  end)
   local track = sec:CreateTexture(nil, "ARTWORK")
   track:SetPoint("TOPLEFT", run, "BOTTOMLEFT", 0, -6)
   track:SetSize(w, 6)
@@ -471,7 +553,7 @@ local function RefreshPicked(f, e)
     p.how:SetText("")
     p.hint:SetText(GREY .. "Pick a crate above: click its row or Fill.|r")
     p.qtyRow:Hide()
-    if not Combat() then f.sec:Hide() end
+    f.sec:Hide()
     return
   end
   p.hint:SetText("")
@@ -493,8 +575,8 @@ local function RefreshPicked(f, e)
     f.qty = math.min(f.qty or e.can, e.can)
     f.box:SetText(tostring(f.qty))
   end
-  if not Combat() then f.sec:Show() end
-  if not busy and not Combat() then
+  f.sec:Show()
+  if not busy then
     if e.can > 0 and (f.qty or 0) > 0 then
       f.sec.run:Enable()
       f.sec.run:SetText("Fill 1 of " .. f.qty)
@@ -671,7 +753,7 @@ function ns.ShowFillCrates()
     hint:SetPoint("LEFT", f.containers, "RIGHT", 12, 0)
     hint:SetText("Each crate uses its cheapest bundle in your bags. Hover a row for every bundle.")
     f:SetScript("OnShow", function() RefreshFill() end)
-    f:SetScript("OnHide", function() if not Combat() then f.sec.job = false end end)
+    f:SetScript("OnHide", function() f.sec.job = false end)
     fillWin = f
   end
   fillWin:Show()
@@ -772,7 +854,7 @@ local function RefreshContPanel(f)
     .. (over and (RED .. "  (you picked " .. chosen .. ", more than your receipts)|r") or ""))
   p.plan:SetText(f.planNote and f.planNote > 0
     and (GREY .. "The rep plan wants " .. f.planNote .. " more receipts than you hold.|r") or "")
-  if f.sec.job or Combat() then return end
+  if f.sec.job then return end
   local n = math.min(chosen, receipts)
   if n > 0 then
     f.sec.run:Enable()
@@ -949,7 +1031,7 @@ function ns.ShowContainers()
     local hint = Text(f, "GameFontDisableSmall")
     hint:SetPoint("BOTTOMLEFT", 14, 16)
     hint:SetText("Any crate takes a receipt: crates you can't fill go first, cheapest first. Tick and set how many of each.")
-    f:SetScript("OnHide", function() if not Combat() then f.sec.job = false end end)
+    f:SetScript("OnHide", function() f.sec.job = false end)
     contWin = f
   end
   contWin:Show()

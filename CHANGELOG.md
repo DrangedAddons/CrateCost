@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.63.0
+- Shopping dock (ShoppingDock 0.14.0): a list shared in chat can be renamed and its amounts changed before you add it.
+
 ## 0.62.1
 - Shopping dock (ShoppingDock 0.13.1): opened away from the auction house, the dock can be dragged and remembers where.
 

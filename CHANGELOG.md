@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.62.0
+- Shopping dock (ShoppingDock 0.13.0): shift-click a shopping list name to share it in chat. Other players with the dock hover the link to see the list and prices, and click it to add the list to their own.
+
 ## 0.61.2
 Checked against Wowhead's Craftsman's Writs guide (December 8, 2026 hotfixes):
 - **Writ level requirements.** Expert writs need level 20 and Artisan writs level 35. The rep plan leaves out writs your level can't take, and their tooltip says so.

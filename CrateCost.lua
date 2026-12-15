@@ -116,10 +116,14 @@ local function FavorFor(rank, kind)
 end
 
 -- Copper the crate's Sealed Crate pays at turn-in, and true when it's an estimate
--- (ns.SealedMoneyEstimate). Same raw / crafted split as the favor.
+-- (ns.SealedMoneyEstimate). Same raw / crafted split as the favor. A pay seen at a real
+-- turn-in (CrateCostDB.turnin) wins over the table.
 local function TurnInPay(rank, kind)
   if not rank or not kind then return nil end
   local key = ns.CraftedKinds[kind] and "crafted" or "raw"
+  local seen = type(CrateCostDB) == "table" and type(CrateCostDB.turnin) == "table"
+    and CrateCostDB.turnin[key] and CrateCostDB.turnin[key][rank]
+  if seen then return seen, false end
   if ns.SealedMoney[key][rank] then return ns.SealedMoney[key][rank], false end
   local est = ns.SealedMoneyEstimate and ns.SealedMoneyEstimate[key][rank]
   if est then return est, true end
@@ -532,6 +536,20 @@ end
 SLASH_CRATECOSTWRITS1 = "/writs"
 SLASH_CRATECOSTWRITS2 = "/writ"
 SlashCmdList.CRATECOSTWRITS = function(msg) SlashCmdList.CRATECOST(msg) end
+
+-- Turning in a Sealed Crate: QUEST_TURNED_IN hands over the money the quest paid. Save it
+-- so the Turn-in pays lines show what the game pays, not the table's figure.
+local turnWatch = CreateFrame("Frame")
+turnWatch:RegisterEvent("QUEST_TURNED_IN")
+turnWatch:SetScript("OnEvent", function(_, _, questID, _, money)
+  local q = questID and ns.SealedQuests[questID]
+  if not q or type(money) ~= "number" or money <= 0 then return end
+  if type(CrateCostDB) ~= "table" then CrateCostDB = {} end
+  CrateCostDB.turnin = CrateCostDB.turnin or {}
+  local t = CrateCostDB.turnin
+  t[q[2]] = t[q[2]] or {}
+  t[q[2]][q[1]] = money
+end)
 
 -- shared with Window.lua
 ns.TurnInPay = TurnInPay

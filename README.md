@@ -11,7 +11,7 @@ Hover a Waylaid Crate:
 - each bundle gets its Auctionator price, with gold, silver and copper in their own columns
 - the cheapest bundle is listed first and highlighted in gold
 - a Merchant's Favor line shows what the crate pays (the same whichever bundle you use)
-- a Turn-in pays line shows the silver its Sealed Crate pays back. Every cost and rating has it taken off
+- a Turn-in pays line shows the silver its Sealed Crate pays back, learned from your own turn-ins. Every cost and rating has it taken off
 - two **Ratings** (Best, Great, Good, Fair, Poor, Worst) under the crate's name: **to Buy** (buying the crate and filling it) and **to Fill** (filling one you already have). Under the favor line, the cost per favor both ways, with rank and how it compares to the cheapest.
 
 Hover a Sealed Crate (a filled crate, ready to turn in). Each rank has two with the same name: white from a raw crate, green from a crafted one (Fabrics, Ingots, Parts). The tooltip says which one it is, the Merchant's Favor and silver its turn-in pays, and the total for a stack in your bags:

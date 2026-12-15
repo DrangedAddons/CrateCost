@@ -77,6 +77,15 @@ ns.SealedMoney = {
   raw     = { Apprentice = 250, Journeyman = 500,  Expert = 750 },
   crafted = { Apprentice = 500, Journeyman = 1000, Expert = 1500 },
 }
+-- The "A Sealed Crate" turn-in quest for each Sealed Crate (Wowhead Forever; the favor each
+-- gives matches ns.Favor). Turning one in saves what it paid in CrateCostDB.turnin, which wins
+-- over ns.SealedMoney.
+ns.SealedQuests = {
+  [91899] = { "Apprentice", "raw" }, [91904] = { "Apprentice", "crafted" },
+  [91900] = { "Journeyman", "raw" }, [91905] = { "Journeyman", "crafted" },
+  [91901] = { "Expert",     "raw" }, [91906] = { "Expert",     "crafted" },
+  [91902] = { "Artisan",    "raw" }, [91907] = { "Artisan",    "crafted" },
+}
 ns.SealedMoneyEstimate = {
   raw     = { Artisan = 1000 },
   crafted = { Artisan = 2000 },

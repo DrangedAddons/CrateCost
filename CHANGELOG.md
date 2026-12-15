@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.63.2
+- Shopping dock (ShoppingDock 0.16.0): answers list links that other addons (CraftRoute's shift-click shopping lists) put in chat for someone else.
+
 ## 0.63.1
 - Shopping dock (ShoppingDock 0.15.0): shared list links in chat are amber, not light blue.
 

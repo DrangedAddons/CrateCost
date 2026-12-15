@@ -60,6 +60,9 @@ local function Entries()
   for _, w in ipairs(ns.Writs) do
     local e = { writ = w[1], quest = w[2], name = w[3], prof = w[4], rank = w[5], skill = w[6],
       rep = w[7], item = w[8], qty = w[9], recipient = w[10] }
+    local r = ns.WritRanks[e.rank]
+    e.level, e.pouch = r and r.level or 0, r and r.pouch or 0
+    e.alt = ns.WritAltProfs and ns.WritAltProfs[e.writ]
     e.text = table.concat({ e.name, e.prof, e.rank, e.recipient }, "\n"):lower()
     all[#all + 1] = e
   end
@@ -369,11 +372,20 @@ end
 ns.MyProfessions = MyProfessions
 
 -- The plans' Craft mode: you can make this writ's item (the profession, at the item's skill).
+-- The writ's profession, or one that can craft its item too (Goblin Rocket Fuel: Alchemy or
+-- Engineering), at the skill the writ lists.
 local function PlanCanCraft(e, profs)
   if not ns.PlanCraft() then return false end
-  local lvl = profs[e.prof]
-  if not lvl then return false end
-  return lvl == true or lvl >= (e.skill or 0)
+  for _, p in ipairs({ e.prof, unpack(e.alt or {}) }) do
+    local lvl = profs[p]
+    if lvl and (lvl == true or lvl >= (e.skill or 0)) then return true end
+  end
+  return false
+end
+
+-- Expert writs need level 20, Artisan 35.
+local function LevelOK(e)
+  return (UnitLevel("player") or 0) >= (e.level or 0)
 end
 
 
@@ -420,7 +432,7 @@ end
 local function Copies(days, profs, cd)
   local groups, capacity = {}, 0
   for _, e in ipairs(Entries()) do
-    local m = days - ((cd and e.done) and 1 or 0)
+    local m = LevelOK(e) and days - ((cd and e.done) and 1 or 0) or 0
     local prev = 0
     for k = 1, m do
       local cum = CopiesCost(e, k, PlanCanCraft(e, profs))
@@ -786,6 +798,9 @@ local function MakePlan(need)
   -- below Friendly with writs off and no quests to get there: containers can't start
   plan.blocked = not useWrits and gate > 0
   plan.spent = 0
+  -- the writs' Coin Pouches: random, so shown as "up to", never taken off the cost
+  plan.pouch = 0
+  for _, it in ipairs(plan.list) do plan.pouch = plan.pouch + (it.e.pouch or 0) end
   SortPlan(plan.list)
   -- stage per writ: best value first, the ones that get you to Friendly, then the rest
   local got = 0
@@ -969,6 +984,11 @@ local function AddWritLines(tt, e, titled)
   end
   tt:AddLine(" ")
   tt:AddDoubleLine(RANK_COLOR[e.rank] .. e.rank .. "|r writ", e.rep .. " reputation", 1, 1, 1, 1, 1, 1)
+  if (e.pouch or 0) > 0 then tt:AddDoubleLine("Coin Pouch", "up to " .. ns.Money(e.pouch), 1, 1, 1, 1, 1, 1) end
+  if not LevelOK(e) then
+    tt:AddLine("Needs level " .. e.level .. ": the plan leaves it out until then.", 1, 0.5, 0.25)
+  end
+  if e.alt then tt:AddDoubleLine("Crafted by", e.prof .. " or " .. table.concat(e.alt, " or "), 1, 1, 1, 1, 1, 1) end
   if e.recipient ~= "" then tt:AddDoubleLine("Deliver to", e.recipient, 1, 0.82, 0, 1, 1, 1) end
   tt:AddDoubleLine("Writ on the AH", MoneyOr(e.writPrice), 0.4, 0.8, 1, 1, 1, 1)
   AddFillLines(tt, e)
@@ -1260,7 +1280,9 @@ function ns.RefreshWrits()
   local q = view.search
   for _, e in ipairs(Entries()) do
     local ok = true
-    if view.prof == "mine" then ok = mine[e.prof] or false
+    if view.prof == "mine" then
+      ok = mine[e.prof] or false
+      for _, a in ipairs(e.alt or {}) do ok = ok or mine[a] or false end
     elseif view.prof then ok = e.prof == view.prof end
     if ok and view.rank and e.rank ~= view.rank then ok = false end
     if ok and view.priced and not e.writPrice then ok = false end
@@ -1719,7 +1741,8 @@ local function FillPlan()
       #p.quests > 0 and (#p.quests .. " camp quests + ") or "", PlanCount(p),
       p.containers and (" + " .. p.containers.n .. " containers") or "", Num(p.rep),
       p.short and (p.blocked and " |cffff4040(containers need Friendly: tick Use writs)|r"
-        or " |cffff4040(short: not enough writs left or crates on the AH)|r") or ""))
+        or " |cffff4040(short: not enough writs left or crates on the AH)|r") or "")
+      .. ((p.pouch or 0) > 0 and ("  " .. GREY .. "+ coin pouches up to " .. ns.Money(p.pouch) .. "|r") or ""))
     -- you buy everything first; the crates' turn-in silver comes back after
     local c = p.containers
     ns.UI.PlanMoney(pf, p.upFront or p.cost, p.back or 0,

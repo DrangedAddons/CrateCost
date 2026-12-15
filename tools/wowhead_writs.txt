@@ -1,0 +1,152 @@
+Alchemy|Draught of Water Breathing|Kixxle|Wetlands|Journeyman
+Alchemy|Elixir of Defense|Rizzle Brassbolts|Thousand Needles|Journeyman
+Alchemy|Elixir of Lesser Agility|Ziz Fizziks|Stonetalon Mountains|Journeyman
+Alchemy|Elixir of Ogre's Strength|Sos'mol|Alterac Mountains|Journeyman
+Alchemy|Elixir of Wisdom|Muggol Breezebeard|Arathi Highlands|Journeyman
+Alchemy|Free Action Potion|Webbed Mudsnout Gnoll|Hillsbrad Foothills|Journeyman
+Alchemy|Lesser Mana Potion|Ash'alari|Ashenvale|Journeyman
+Alchemy|Lesser Troll's Blood Elixir|Short John Mithril|Stranglethorn Vale|Journeyman
+Alchemy|Shadow Protection Potion|Kzixx|Duskwood|Journeyman
+Alchemy|Catseye Draught|Scout Raroul|Feralas|Expert
+Alchemy|Elixir of Agility|Juo|The Hinterlands|Expert
+Alchemy|Fire Protection Potion|Durganon|Searing Gorge|Expert
+Alchemy|Frost Protection Potion|Lotwil Veriatus|Badlands|Expert
+Alchemy|Great Rage Potion|Dendrite Starblaze|Moonglade|Expert
+Alchemy|Lesser Invisibility Potion|Centaur Pariah|Desolace|Expert
+Alchemy|Lesser Stoneshield Potion|Mudcrush Durtfeet|Dustwallow Marsh|Expert
+Alchemy|Mana Potion|Spek|Riverglades|Expert
+Alchemy|Nature Protection Potion|Greta Mosshoof|Felwood|Expert
+Alchemy|Shadow Oil|Mukomonji|Swamp of Sorrows|Expert
+Alchemy|Wildvine Potion|Spark Nilminer|Un'Goro Crater|Expert
+Alchemy|Goblin Rocket Fuel|Alchemist Pestlezugg|Tanaris|Expert
+Alchemy|Distilled Firewater|Bor'dorc|Winterspring|Artisan
+Alchemy|Draught of Detect Demon|Hastings <The Caretaker>|Deadwind Pass|Artisan
+Alchemy|Dreamless Sleep Potion|Kum'isha the Collector|Blasted Lands|Artisan
+Alchemy|Flask of Chromatic Resistance|-|-|Artisan
+Alchemy|Gift of Arthas|Adon|Eastern Plaguelands|Artisan
+Alchemy|Greater Fire Protection Potion|-|-|Artisan
+Alchemy|Limited Invulnerability Potion|Jarund Stoutstrider|Silithus|Artisan
+Alchemy|Major Rejuvenation Potion|-|-|Artisan
+Alchemy|Potion of Demonslaying|Archmage Xylem|Azshara|Artisan
+Blacksmithing|Big Bronze Knife|"Plucky" Johnson|Thousand Needles|Journeyman
+Blacksmithing|Golden Rod|Muggol Breezebeard|Arathi Highlands|Journeyman
+Blacksmithing|Green Iron Boots|Kixxle|Wetlands|Journeyman
+Blacksmithing|Green Iron Gauntlets|"Sea Wolf" MacKinley|Stranglethorn Vale|Journeyman
+Blacksmithing|Heavy Bronze Mace|Gorgrash|Hillsbrad Foothills|Journeyman
+Blacksmithing|Iridescent Hammer|Cowardly Peon|Ashenvale|Journeyman
+Blacksmithing|Pearl-Handled Dagger|Alan Sneeks|Alterac Mountains|Journeyman
+Blacksmithing|Rough Bronze Leggings|Ziz Fizziks|Stonetalon Mountains|Journeyman
+Blacksmithing|Silver Skeleton Key|Battered Trunk|Duskwood|Journeyman
+Blacksmithing|Blue Glittering Axe|Scout Raroul|Feralas|Expert
+Blacksmithing|Golden Scale Coif|Spek|Riverglades|Expert
+Blacksmithing|Golden Scale Gauntlets|Gilveradin Sunchaser|The Hinterlands|Expert
+Blacksmithing|Heavy Mithril Axe|Torwa Pathfinder|Un'Goro Crater|Expert
+Blacksmithing|Moonsteel Broadsword|Meliri|Moonglade|Expert
+Blacksmithing|Ornate Mithril Shoulders|Taronn Redfeather|Felwood|Expert
+Blacksmithing|Solid Sharpening Stone|Master Smith Burninate|Searing Gorge|Expert
+Blacksmithing|Steel Plate Helm|Furious Shadowforge Digger|Badlands|Expert
+Blacksmithing|Steel Weapon Chain|Ugbert|Dustwallow Marsh|Expert
+Blacksmithing|Truesilver Rod|Spigot Operator Luglunket|Tanaris|Expert
+Blacksmithing|Wicked Mithril Blade|-|-|Expert
+Blacksmithing|Arcanite Skeleton Key|-|-|Artisan
+Blacksmithing|Darkrune Gauntlets|-|-|Artisan
+Blacksmithing|Ebon Shiv|Xizzer Fizzbolt|Winterspring|Artisan
+Blacksmithing|Huge Thorium Battleaxe|-|-|Artisan
+Blacksmithing|Imperial Plate Chest|-|-|Artisan
+Blacksmithing|Mithril Spurs|Calliard|Deadwind Pass|Artisan
+Blacksmithing|Orcish War Leggings|-|-|Artisan
+Blacksmithing|Radiant Belt|Kum'isha the Collector|Blasted Lands|Artisan
+Blacksmithing|Radiant Circlet|-|Azshara|Artisan
+Engineering|Big Bronze Bomb|Razzeric|Thousand Needles|Journeyman
+Engineering|Crafted Solid Shot|Kixxle|Wetlands|Journeyman
+Engineering|Explosive Sheep|Alyce|Arathi Highlands|Journeyman
+Engineering|Gnomish Universal Remote|Scooty|Stranglethorn Vale|Journeyman
+Engineering|Minor Recombobulator|Kzixx|Duskwood|Journeyman
+Engineering|Moonsight Rifle|Grembly|Ashenvale|Journeyman
+Engineering|Ornate Spyglass|Alan Sneeks|Alterac Mountains|Journeyman
+Engineering|Practice Lock|Gorgrash|Hillsbrad Foothills|Journeyman
+Engineering|Shadow Goggles|Ziz Fizziks|Stonetalon Mountains|Journeyman
+Engineering|Goblin Rocket Fuel|Alchemist Pestlezugg|Tanaris|Expert
+Engineering|Advanced Target Dummy|Bibbly F'utzbuckle|Desolace|Expert
+Engineering|Catseye Ultra Goggles|Scout Raroul|Feralas|Expert
+Engineering|Craftsman's Monocle|The Ravenous|Dustwallow Marsh|Expert
+Engineering|Dark Iron Bomb|-|-|Expert
+Engineering|Fire Goggles|-|-|Expert
+Engineering|Flash Bomb|Spek|Riverglades|Expert
+Engineering|Goblin Land Mine|Jessir Moonbow|Felwood|Expert
+Engineering|Gyromatic Micro-Adjuster|Jhordy Lapforge|Tanaris|Expert
+Blacksmithing|Inlaid Mithril Cylinder|Bibbly F'utzbuckle|Desolace|Expert
+Engineering|Mechanical Dragonling|-|Badlands|Expert
+Engineering|Mechanical Repair Kit|Rhapsody Shindigger|The Hinterlands|Expert
+Engineering|Mithril Frag Bomb|Bullets Bigblast|Swamp of Sorrows|Expert
+Engineering|Unstable Trigger|Narianna|Moonglade|Expert
+Engineering|Field Repair Bot 74A|-|-|Artisan
+Engineering|Gnomish Alarm-O-Bot|Hastings <The Caretaker>|Deadwind Pass|Artisan
+Engineering|Goblin Jumper Cables XL|-|-|Artisan
+Engineering|Green Lens|-|-|Artisan
+Engineering|Lifelike Mechanical Toad|-|-|Artisan
+Engineering|Masterwork Target Dummy|Rayan Dawnrisen|Azshara|Artisan
+Engineering|Sniper Scope|-|Western Plaguelands|Artisan
+Engineering|Tranquil Mechanical Yeti|-|-|Artisan
+Engineering|Truesilver Transformer|-|-|Artisan
+Leatherworking|Barbaric Gloves|Goblin Pit Boss|Thousand Needles|Journeyman
+Leatherworking|Dark Leather Shoulders|Narkk|Stranglethorn Vale|Journeyman
+Leatherworking|Dark Leather Tunic|Kzixx|Duskwood|Journeyman
+Leatherworking|Fine Leather Pants|Alyce|Arathi Highlands|Journeyman
+Leatherworking|Heavy Leather Ball|Sos'mol|Alterac Mountains|Journeyman
+Leatherworking|Heavy Quiver|Ziz Fizziks|Stonetalon Mountains|Journeyman
+Leatherworking|Herbalist's Gloves|Murache|Ashenvale|Journeyman
+Leatherworking|Pilferer's Gloves|Kris Legace|Hillsbrad Foothills|Journeyman
+Leatherworking|Red Whelp Gloves|Kixxle|Wetlands|Journeyman
+Leatherworking|Big Voodoo Mask|Mukomonji|Swamp of Sorrows|Expert
+Leatherworking|Big Voodoo Robe|Yeh'kinya|Tanaris|Expert
+Leatherworking|Comfortable Leather Hat|Garek|Badlands|Expert
+Leatherworking|Dusky Bracers|The Ravenous|Dustwallow Marsh|Expert
+Leatherworking|Guardian Cloak|Azore Aldamort|Desolace|Expert
+Leatherworking|Nightscape Shoulders|Evonice Sootsmoker|Searing Gorge|Expert
+Leatherworking|Quickdraw Quiver|Narianna <Bowyer>|Moonglade|Expert
+Leatherworking|Swift Boots|Spek|Riverglades|Expert
+Leatherworking|Thick Leather Ammo Pouch|Nergal|Un'Goro Crater|Expert
+Leatherworking|Turtle Scale Breastplate|-|-|Expert
+Leatherworking|Wild Leather Helmet|Ivy Leafrunner|Felwood|Expert
+Leatherworking|Wild Leather Shoulders|Scout Raroul|Feralas|Expert
+Leatherworking|Chimeric Vest|Earthcaller Franzahl|Winterspring|Artisan
+Leatherworking|Frostsaber Boots|-|-|Artisan
+Leatherworking|Heavy Scorpid Helm|-|-|Artisan
+Leatherworking|Runic Leather Bracers|Fallen Adventurer|Western Plaguelands|Artisan
+Leatherworking|Runic Leather Headband|Hastings <The Caretaker>|Deadwind Pass|Artisan
+Leatherworking|Volcanic Breastplate|-|-|Artisan
+Leatherworking|Wicked Leather Bracers|-|-|Artisan
+Leatherworking|Wicked Leather Pants|-|-|Artisan
+Leatherworking|Gordok Ogre Suit|-|-|Artisan
+Tailoring|Azure Silk Hood|Cowardly Peon|Ashenvale|Journeyman
+Tailoring|Blue Overalls|Alyce|Arathi Highlands|Journeyman
+Tailoring|Colorful Kilt|Hekshi|Stranglethorn Vale|Journeyman
+Tailoring|Greater Adept's Robe|Magus Tirth|Thousand Needles|Journeyman
+Tailoring|Lesser Wizard's Robe|Alan Sneeks|Alterac Mountains|Journeyman
+Tailoring|Phoenix Pants|Bath'rah the Windwatcher|Alterac Mountains|Journeyman
+Tailoring|Red Woolen Boots|Ziz Fizziks|Stonetalon Mountains|Journeyman
+Tailoring|Small Silk Pack|Kzixx|Duskwood|Journeyman
+Tailoring|Spider Silk Slippers|Kixxle|Wetlands|Journeyman
+Tailoring|Black Mageweave Vest|Spek|Riverglades|Expert
+Tailoring|Cindercloth Robe|-|The Hinterlands|Expert
+Tailoring|Crimson Silk Robe|Tabetha|Dustwallow Marsh|Expert
+Tailoring|Earthen Silk Belt|Petra Grossen|Un'Goro Crater|Expert
+Tailoring|Enchanted Mageweave Pouch|Impsy|Felwood|Expert
+Tailoring|Mageweave Bag|Rigglefuzz|Badlands|Expert
+Tailoring|Orange Martial Shirt|Bullets Bigblast|Swamp of Sorrows|Expert
+Tailoring|Red Mageweave Pants|Lookout Captain Lolo Longstriker|Searing Gorge|Expert
+Tailoring|Shadoweave Gloves|Willow|Desolace|Expert
+Tailoring|Shadoweave Robe|Eridan Bluewind|Felwood|Expert
+Tailoring|Star Belt|Mylentha Riverbend|Moonglade|Expert
+Tailoring|White Bandit Mask|Vizzklick|Tanaris|Expert
+Tailoring|Gordok Ogre Suit|-|-|Artisan
+Tailoring|Cenarion Herb Bag|-|-|Artisan
+Tailoring|Felcloth Boots|-|Eastern Plaguelands|Artisan
+Tailoring|Ghostweave Vest|-|-|Artisan
+Tailoring|Runecloth Bag|Kum'isha the Collector|Blasted Lands|Artisan
+Tailoring|Runecloth Boots|Gorzeeki Wildeyes|Burning Steppes|Artisan
+Tailoring|Shadoweave Mask|Hermit Ortell|Silithus|Artisan
+Tailoring|Soul Pouch|-|Winterspring|Artisan
+Tailoring|Tuxedo Jacket|Hastings <The Caretaker>|Deadwind Pass|Artisan
+Tailoring|Wizardweave Turban|-|-|Artisan

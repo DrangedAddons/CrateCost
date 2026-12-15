@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.61.2
+Checked against Wowhead's Craftsman's Writs guide (December 8, 2026 hotfixes):
+- **Writ level requirements.** Expert writs need level 20 and Artisan writs level 35. The rep plan leaves out writs your level can't take, and their tooltip says so.
+- **Hand-in NPCs.** 117 writs had no "Deliver to" line, and two were garbled (Heavy Bronze Mace, Explosive Sheep). They now come from Wowhead's list; 27 writs Wowhead hasn't placed yet stay blank.
+- **Coin Pouch gold.** Writ tooltips show the most their Coin Pouch pays (1g Journeyman, 2g 50s Expert, 6g Artisan), and the rep plan's total adds "coin pouches up to". The pouch is random, so it's never taken off the cost.
+- **Two professions.** Goblin Rocket Fuel (Alchemy or Engineering) and Gordok Ogre Suit (Leatherworking or Tailoring) count as craftable with either profession, in the plan and the "my professions" filter.
+- Confirmed with no change: all 150 writs and their ranks, writ rep 175/225/300, each writ once per character, the Shipping Label (2,000 rep, 50 favor, no gold), You're Hired! (3,000 rep, 25 favor) and Special Deliveries (4,000 rep, 30 favor).
+
 ## 0.61.1
 - Shopping dock (ShoppingDock 0.12.0): over-price warning. A buy costing 1.5x the planned price or more asks first; **Warn at** at the bottom of the dock sets the multiplier.
 

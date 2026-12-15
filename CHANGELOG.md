@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.63.1
+- Shopping dock (ShoppingDock 0.15.0): shared list links in chat are amber, not light blue.
+
 ## 0.63.0
 - Shopping dock (ShoppingDock 0.14.0): a list shared in chat can be renamed and its amounts changed before you add it.
 

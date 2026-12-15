@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.63.3
+- Shopping dock (ShoppingDock 0.16.1): a shared list link's tooltip has thin rules between the heading, the materials and the total.
+
 ## 0.63.2
 - Shopping dock (ShoppingDock 0.16.0): answers list links that other addons (CraftRoute's shift-click shopping lists) put in chat for someone else.
 

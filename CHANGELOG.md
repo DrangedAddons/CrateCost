@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.64.1
+- Shopping dock (ShoppingDock 0.16.2): Rescan list makes the scanned prices the list's expected prices, so they don't go stale.
+
 ## 0.64.0
 - Turn-in pays is learned from the game: handing in a Sealed Crate saves the silver its quest paid, and every Turn-in pays line, cost and rating for that rank and kind uses it from then on. The built-in figures (from the beta) stay until you've turned that crate in once.
 

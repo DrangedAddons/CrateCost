@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.67.0
+- Shopping dock (ShoppingDock 0.17.0): right-click an item in the auction house results for **Add to shopping list**, then pick a list.
+
 ## 0.66.0
 - Checklist: click a writ step (or Shipping Label, You're Hired!, Special Deliveries) to open its quest in the quest log, on the map. Uses OneMoreQuest's log when it's loaded, else the game's.
 - Writ list: the Done column shows **active** for writs whose quest is in your log, and the **In quest log** check lists only those. Click an active writ to open its quest.

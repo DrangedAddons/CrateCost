@@ -62,7 +62,7 @@ end
 
 local function Build()
   frame = CreateFrame("Frame", "CrateCostConfig", UIParent, "BackdropTemplate")
-  frame:SetSize(420, 488)
+  frame:SetSize(420, 514)
   frame:SetPoint("CENTER")
   frame:SetFrameStrata("DIALOG")
   frame:SetBackdrop({
@@ -132,9 +132,13 @@ local function Build()
   Check(frame, "Ask how many receipts to buy at their vendor", get, set, L, -358,
     "Opening the Forged Delivery Receipt vendor asks how many to buy, then buys them.")
 
+  get, set = Setting("fillOnUse")
+  Check(frame, "Right-click a crate opens Fill crates", get, set, L, -384,
+    "Right-clicking an empty Waylaid Crate in your bags opens Fill crates on it. Shift-right-click fills it the game's way.")
+
   local note = Text(frame, "Prices come from Auctionator. Hovering a crate in your bags saves its real "
     .. "bundle amounts for the crate list.", "GameFontDisableSmall")
-  note:SetPoint("TOPLEFT", L + 4, -394)
+  note:SetPoint("TOPLEFT", L + 4, -420)
   note:SetWidth(372)
   note:SetJustifyH("LEFT")
 

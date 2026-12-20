@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.65.0
+- Fill crates and Make containers: after a click the bar shows "Filling crate..." (or "Making container...") with a moving pulse until the crate turns over, so you can see the click went through.
+- Right-clicking an empty Waylaid Crate in your bags opens Fill crates with that crate picked, instead of the targeting hand. Shift-right-click still fills it the game's way. Setting: "Right-click a crate opens Fill crates" (on by default).
+
 ## 0.64.5
 - Fill crates and Make containers: the click reaches the button that uses the items. It sat at the same layer as the window's button and lost the click to it, so Fill did nothing.
 

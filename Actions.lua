@@ -274,6 +274,7 @@ local function SecUpdate(sec)
   if job then
     local bags = Bags()
     local done = job.done(bags, job.state)
+    if sec.pending and done ~= sec.pendingAt then sec.pending = nil end
     local nextMacro = done < job.total and job.next(bags, job.state)
     if done >= job.total or not nextMacro then
       sec.job = false
@@ -289,6 +290,7 @@ local function SecUpdate(sec)
     end
   end
   if not sec.job then
+    sec.pending = nil
     sec.bar:Hide()
     sec.progress:SetText("")
     if sec.idle then sec.idle(sec) end
@@ -376,6 +378,10 @@ local function NewCover(sec, name)
       m = sec.job and sec.job.next(Bags(), sec.job.state)
     end
     self:SetAttribute("macrotext", m or "")
+    if m and m ~= "" then
+      ns.selfUseUntil = GetTime() + 2   -- the macro's /use isn't a right-click on a crate
+      sec.pending, sec.pendingAt = GetTime(), sec.job.done(Bags(), sec.job.state)
+    end
     if ns.fillDebug then
       ns.Print(string.format("click %s, %s edge, key-down %s, run %s/%s, macro: %s",
         tostring(btn), down and "down" or "up", tostring(onDown), tostring(run:IsVisible()),
@@ -449,7 +455,30 @@ local function RunSection(parent, name, w)
       c:SetScript("OnUpdate", TrackCover)
     end
   end
+  -- after a click, until the bags show it: "Filling crate..." and a gold pulse sliding along
+  -- the bar, so the click visibly did something while the game works
+  local function Busy()
+    if not sec.pending then
+      if sec.pulse:IsShown() then sec.pulse:Hide() end
+      return
+    end
+    local t = GetTime() - sec.pending
+    if t > 8 or not sec.job then
+      sec.pending = nil
+      sec.pulse:Hide()
+      SecUpdate(sec)
+      return
+    end
+    sec.progress:SetText((sec.job.busy or "Working") .. ("."):rep(math.floor(t * 3) % 4))
+    local span = sec.trackW - sec.pulse:GetWidth()
+    local x = (t * 0.9) % 2
+    if x > 1 then x = 2 - x end
+    sec.pulse:ClearAllPoints()
+    sec.pulse:SetPoint("TOPLEFT", sec.track, "TOPLEFT", span * x, 0)
+    sec.pulse:Show()
+  end
   sec:SetScript("OnUpdate", function()
+    Busy()
     local ok, err = pcall(Cover)
     if not ok and err ~= sec.coverErr then
       sec.coverErr = err
@@ -460,6 +489,11 @@ local function RunSection(parent, name, w)
   track:SetPoint("TOPLEFT", run, "BOTTOMLEFT", 0, -6)
   track:SetSize(w, 6)
   track:SetColorTexture(0.12, 0.12, 0.12, 1)
+  sec.track = track
+  sec.pulse = sec:CreateTexture(nil, "OVERLAY", nil, 2)
+  sec.pulse:SetSize(math.floor(w / 5), 6)
+  sec.pulse:SetColorTexture(1, 0.95, 0.6, 0.9)
+  sec.pulse:Hide()
   sec.bar = sec:CreateTexture(nil, "OVERLAY")
   sec.bar:SetPoint("TOPLEFT", track, "TOPLEFT")
   sec.bar:SetSize(1, 6)
@@ -507,7 +541,7 @@ end
 
 local function FillJob(e, n)
   return {
-    title = "Fill " .. e.c.name, verb = "Fill crate", total = n,
+    title = "Fill " .. e.c.name, verb = "Fill crate", busy = "Filling crate", total = n,
     stop = "Out of a bundle that fills it.",
     start = function(bags) return { have = BagCount(e.id, bags) } end,
     done = function(bags, st) return math.max(0, st.have - BagCount(e.id, bags)) end,
@@ -704,7 +738,7 @@ RefreshFill = function()
   f.containers:SetText("Make containers" .. (receipts > 0 and (" (" .. receipts .. ")") or ""))
 end
 
-function ns.ShowFillCrates()
+function ns.ShowFillCrates(pickID)
   if not fillWin then
     local listH = FILL_ROWS * FILL_ROW_H
     local f = Panel("CrateCostFill", FILL_W, LIST_TOP + listH + 10 + PANEL_H + 40, "Fill crates")
@@ -809,6 +843,11 @@ function ns.ShowFillCrates()
   fillWin:Show()
   fillWin:Raise()
   RefreshFill()
+  if pickID and not fillWin.sec.job then
+    for _, e in ipairs(fillWin.list or {}) do
+      if e.id == pickID then SelectCrate(fillWin, e) break end
+    end
+  end
 end
 
 ------------------------------------------------------------------------------------------------
@@ -844,7 +883,7 @@ local function ContainerJob(picks)
   local total = 0
   for _, p in ipairs(picks) do total = total + p.n end
   return {
-    title = "Make Notarized Shipping Containers", verb = "Make container", total = total,
+    title = "Make Notarized Shipping Containers", verb = "Make container", busy = "Making container", total = total,
     stop = "Out of receipts or picked crates.",
     start = function(bags)
       local have = {}
@@ -1529,3 +1568,25 @@ qf:SetScript("OnEvent", function(_, ev, a1)
 end)
 
 function ns.ShowHandIn() ShowHand() end
+
+-- Right-clicking an empty Waylaid Crate in your bags opens Fill crates on it instead of the
+-- game's targeting hand. The use itself can't be stopped (it's the game's), so the targeting
+-- is cancelled right after. Shift-right-click keeps the game's own way. The Fill button's
+-- own /use goes through here too: ns.selfUseUntil skips it.
+if C_Container and C_Container.UseContainerItem then
+  hooksecurefunc(C_Container, "UseContainerItem", function(bag, slot)
+    if not On("fillOnUse") or IsShiftKeyDown() or Combat() then return end
+    if ns.selfUseUntil and GetTime() < ns.selfUseUntil then return end
+    local id = C_Container.GetContainerItemID and C_Container.GetContainerItemID(bag, slot)
+    if not id or not CrateIndex({ { id = id } })[id] then return end
+    -- only when the use brought up the targeting hand: a crate clicked as the target of a
+    -- Forged Delivery Receipt comes through here too, and leaves no hand behind
+    local function Targeting() return SpellIsTargeting and SpellIsTargeting() end
+    local now = Targeting()
+    C_Timer.After(0, function()
+      if not (now or Targeting()) then return end
+      if Targeting() then pcall(SpellStopTargeting) end
+      ns.ShowFillCrates(id)
+    end)
+  end)
+end

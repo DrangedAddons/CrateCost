@@ -353,16 +353,19 @@ local function NewCover(sec, name)
   c.target = run
   c:SetSize(1, 1)
   c:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
-  c:RegisterForClicks("AnyUp")
-  c:SetAttribute("useOnKeyDown", false)
+  -- Both edges: the game runs the macro on the press when "cast on key down"
+  -- (ActionButtonUseKeyDown, on by default) is set, else on the release. Registered for the
+  -- release only, the button did nothing with that setting on.
+  c:RegisterForClicks("AnyUp", "AnyDown")
   c:SetAttribute("type", "macro")
   c:SetAttribute("macrotext", "")
   c:Hide()
-  -- the next item, worked out from the bags as they are now
-  c:SetScript("PreClick", function(self)
+  -- the next item, worked out from the bags as they are now, set on the edge the game acts on
+  c:SetScript("PreClick", function(self, _, down)
     if Combat() then return end
+    local onDown = GetCVarBool and GetCVarBool("ActionButtonUseKeyDown") or false
     local m
-    if run:IsVisible() and run:IsEnabled() then
+    if (down and true or false) == (onDown and true or false) and run:IsVisible() and run:IsEnabled() then
       if not sec.job and sec.makeJob then
         local j = sec.makeJob()
         if j then Begin(sec, j) end

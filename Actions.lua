@@ -361,7 +361,7 @@ local function NewCover(sec, name)
   c:SetAttribute("macrotext", "")
   c:Hide()
   -- the next item, worked out from the bags as they are now, set on the edge the game acts on
-  c:SetScript("PreClick", function(self, _, down)
+  c:SetScript("PreClick", function(self, btn, down)
     if Combat() then return end
     local onDown = GetCVarBool and GetCVarBool("ActionButtonUseKeyDown") or false
     local m
@@ -373,6 +373,17 @@ local function NewCover(sec, name)
       m = sec.job and sec.job.next(Bags(), sec.job.state)
     end
     self:SetAttribute("macrotext", m or "")
+    if ns.fillDebug then
+      ns.Print(string.format("click %s, %s edge, key-down %s, run %s/%s, macro: %s",
+        tostring(btn), down and "down" or "up", tostring(onDown), tostring(run:IsVisible()),
+        tostring(run:IsEnabled()), m and m:gsub("\n", " | ") or "(none)"))
+    end
+  end)
+  c:SetScript("PostClick", function(_, btn, down)
+    if ns.fillDebug then
+      ns.Print(string.format("post-click %s %s, cursor targeting %s", tostring(btn),
+        down and "down" or "up", tostring(SpellIsTargeting and SpellIsTargeting())))
+    end
   end)
   -- the plain button never sees the mouse under the cover: hand its hover and pressed look on
   c:SetScript("OnEnter", function() run:LockHighlight() end)

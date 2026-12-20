@@ -490,7 +490,10 @@ SLASH_CRATECOST2 = "/crates"
 SLASH_CRATECOST3 = "/crate"
 SlashCmdList.CRATECOST = function(msg)
   msg = (msg or ""):lower():match("^%s*(.-)%s*$")
-  if msg == "debug" then
+  if msg == "debug fill" then
+    ns.fillDebug = not ns.fillDebug
+    Print("Fill / container button debug " .. (ns.fillDebug and "on: each click prints what it runs." or "off."))
+  elseif msg == "debug" then
     debugNext = true
     Print("hover a Waylaid Crate: its tooltip lines will be printed once.")
   elseif msg == "" then
@@ -529,6 +532,7 @@ SlashCmdList.CRATECOST = function(msg)
     Print("/cratecost config - settings")
     Print("/cratecost cart - the shopping cart")
     Print("/cratecost debug - print the next crate tooltip's raw lines")
+    Print("/cratecost debug fill - print what the Fill and Make containers buttons run")
   end
 end
 

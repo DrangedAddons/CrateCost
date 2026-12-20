@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.64.3
+- `/cratecost debug fill` prints what the Fill crates and Make containers buttons run on each click.
+
 ## 0.64.2
 - Fill crates and Make containers buttons work again with the game's "cast on key down" option on (the default). The click was only caught on the release, which the game ignores with that option on.
 

@@ -134,7 +134,7 @@ local function Build()
 
   get, set = Setting("fillOnUse")
   Check(frame, "Right-click a crate opens Fill crates", get, set, L, -384,
-    "Right-clicking an empty Waylaid Crate in your bags opens Fill crates on it. Shift-right-click fills it the game's way.")
+    "Right-clicking an empty Waylaid Crate in your bags opens Fill crates on it; its Fill button finishes the targeting hand. Shift-right-click skips the window.")
 
   local note = Text(frame, "Prices come from Auctionator. Hovering a crate in your bags saves its real "
     .. "bundle amounts for the crate list.", "GameFontDisableSmall")

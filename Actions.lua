@@ -551,7 +551,11 @@ local function FillJob(e, n)
       for _, o in ipairs(FillOptions(e.c, bags)) do
         if o.fills > 0 then
           local stack = FillStack(o, bags)
-          if stack then return Use(crate) .. "\n" .. Use(stack) end
+          if stack then
+            -- the hand from right-clicking this crate is still up: the bundle finishes it
+            if ns.handCrate == e.id and SpellIsTargeting and SpellIsTargeting() then return Use(stack) end
+            return Use(crate) .. "\n" .. Use(stack)
+          end
         end
       end
     end,
@@ -1570,13 +1574,14 @@ end)
 function ns.ShowHandIn() ShowHand() end
 
 -- Right-clicking an empty Waylaid Crate in your bags opens Fill crates on it instead of the
--- game's targeting hand. The use itself can't be stopped (it's the game's), so the targeting
--- is cancelled right after. Shift-right-click keeps the game's own way. The Fill button's
+-- game's targeting hand. The use itself can't be stopped (it's the game's) and an addon may
+-- not cancel the hand, so the first Fill click on that crate puts the bundle in the hand. Shift-right-click keeps the game's own way. The Fill button's
 -- own /use goes through here too: ns.selfUseUntil skips it.
 if C_Container and C_Container.UseContainerItem then
   hooksecurefunc(C_Container, "UseContainerItem", function(bag, slot)
-    if not On("fillOnUse") or IsShiftKeyDown() or Combat() then return end
     if ns.selfUseUntil and GetTime() < ns.selfUseUntil then return end
+    ns.handCrate = nil   -- any other use from the bags replaces or ends that hand
+    if not On("fillOnUse") or IsShiftKeyDown() or Combat() then return end
     local id = C_Container.GetContainerItemID and C_Container.GetContainerItemID(bag, slot)
     if not id or not CrateIndex({ { id = id } })[id] then return end
     -- only when the use brought up the targeting hand: a crate clicked as the target of a
@@ -1585,7 +1590,9 @@ if C_Container and C_Container.UseContainerItem then
     local now = Targeting()
     C_Timer.After(0, function()
       if not (now or Targeting()) then return end
-      if Targeting() then pcall(SpellStopTargeting) end
+      -- the hand stays: cancelling it (SpellStopTargeting) is Blizzard-only and gets the addon
+      -- blocked. Fill finishes this crate's hand instead (FillJob), which also clears it.
+      ns.handCrate = id
       ns.ShowFillCrates(id)
     end)
   end)

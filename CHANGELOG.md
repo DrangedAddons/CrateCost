@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.65.1
+- Right-clicking a crate no longer gets CrateCost blocked ("only available to the Blizzard UI"): it tried to cancel the targeting hand, which addons may not do. The hand now stays up, and the window's Fill button puts the bundle in it, which fills that crate and clears the hand in one click.
+
 ## 0.65.0
 - Fill crates and Make containers: after a click the bar shows "Filling crate..." (or "Making container...") with a moving pulse until the crate turns over, so you can see the click went through.
 - Right-clicking an empty Waylaid Crate in your bags opens Fill crates with that crate picked, instead of the targeting hand. Shift-right-click still fills it the game's way. Setting: "Right-click a crate opens Fill crates" (on by default).

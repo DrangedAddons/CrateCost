@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.64.5
+- Fill crates and Make containers: the click reaches the button that uses the items. It sat at the same layer as the window's button and lost the click to it, so Fill did nothing.
+
 ## 0.64.4
 - `/cratecost debug fill` also reports when a click misses the Fill button's secure cover: where the button and cover are, and what the mouse is over.
 

@@ -307,6 +307,9 @@ end
 -- The cover is hidden as combat starts and whenever its button is hidden or disabled.
 local covers = {}
 
+local ABOVE = { BACKGROUND = "LOW", LOW = "MEDIUM", MEDIUM = "HIGH", HIGH = "DIALOG",
+  DIALOG = "FULLSCREEN", FULLSCREEN = "FULLSCREEN_DIALOG", FULLSCREEN_DIALOG = "TOOLTIP" }
+
 local function PlaceCover(c)
   local t = c.target
   local l, b, w, h = t:GetLeft(), t:GetBottom(), t:GetWidth(), t:GetHeight()
@@ -319,10 +322,10 @@ local function PlaceCover(c)
     c:SetSize(w * s, h * s)
     c.placed = key
   end
-  local strata = t:GetFrameStrata()
+  -- one strata above the button: in the same strata, a higher frame level still lost the
+  -- mouse to the button in game (the windows are toplevel), and the click did nothing
+  local strata = ABOVE[t:GetFrameStrata()] or "TOOLTIP"
   if c:GetFrameStrata() ~= strata then c:SetFrameStrata(strata) end
-  local level = math.min(t:GetFrameLevel() + 5, 9999)
-  if c:GetFrameLevel() ~= level then c:SetFrameLevel(level) end
   return true
 end
 

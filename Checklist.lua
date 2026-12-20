@@ -163,6 +163,7 @@ local function RepSteps()
   local function Label(e)
     labelPending = false
     Add({ id = "label", child = e and true or false, done = ws.labelDone,
+      quest = ns.CampQuests[1].ids, questName = ns.CampQuests[1].name,
       text = e and ("Deliver its Shipping Label to " .. npc) or "Do the Shipping Label quest",
       note = "+2,000 rep",
       tip = { e and ("Starting " .. e.name .. " gives you a Shipping Label (once per character).")
@@ -175,6 +176,7 @@ local function RepSteps()
       if q.byWrit then labelPending = true else Label(nil) end
     elseif q.q.key == "hired" then
       Add({ id = "quest:hired", text = "You're Hired!: fill and hand in crates", unit = "crates",
+        quest = q.q.ids, questName = q.q.name,
         done = live.done, have = live.got or 0, need = (live.got or 0) + (live.left or q.left),
         act = { "Fill", function() ns.ShowFillCrates() end },
         tip = { "Fill and hand in " .. q.left .. " more crates to " .. npc .. " (after the Shipping Label).",
@@ -193,6 +195,7 @@ local function RepSteps()
       end
     else
       Add({ id = "quest:deliveries", text = "Special Deliveries: fulfil writs", unit = "writs",
+        quest = q.q.ids, questName = q.q.name,
         done = live.done, have = live.got or 0, need = (live.got or 0) + (live.left or q.left),
         tip = { "Fulfil " .. q.left .. " Craftsman's Writs (the plan's below), then return to " .. npc .. ".",
           "+4,000 rep and 30 Merchant's Favor: Honored.", "Counted from the quest in your log." } })
@@ -204,7 +207,7 @@ local function RepSteps()
       if not it.spent and (it.stage or 2) == stage then
         local e = it.e
         local s = Add({ id = "writ:" .. e.writ, text = "Fulfil writ: " .. e.name, done = e.done,
-          item = e.writ, verb = "Fulfil ",
+          item = e.writ, verb = "Fulfil ", quest = { e.quest }, questName = e.name,
           tip = { e.name .. " (" .. e.rank .. ", " .. e.rep .. " rep)",
             (it.owned and "Have the writ" or "Buy the writ") .. ", " .. (it.crafted and "craft" or "buy") .. " "
               .. (e.qty > 1 and (e.qty .. "x ") or "") .. "the item: " .. ns.Money(it.cost),
@@ -747,10 +750,16 @@ local function Build(kind)
       GameTooltip:AddLine(s.text)
       for _, l in ipairs(s.tip or {}) do GameTooltip:AddLine(l, 1, 1, 1, true) end
       if s.need then GameTooltip:AddLine(s.have .. " of " .. s.need .. " done.", 0.6, 0.8, 1) end
-      if s.done then GameTooltip:AddLine("Done.", 0.25, 1, 0.25) end
+      if s.done then GameTooltip:AddLine("Done.", 0.25, 1, 0.25)
+      elseif s.quest then GameTooltip:AddLine("Click to open the quest.", 0.6, 0.8, 1) end
       GameTooltip:Show()
     end)
     r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- a writ or camp quest step: open the quest in the quest log, on the map
+    r:SetScript("OnMouseUp", function(self, btn)
+      local s = btn == "LeftButton" and not self.sub and self.step
+      if s and s.quest and not s.done then ns.OpenQuest(s.quest, s.questName) end
+    end)
     r:EnableMouseWheel(true)
     r:SetScript("OnMouseWheel", Wheel)
     r:Hide()

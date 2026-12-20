@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.66.0
+- Checklist: click a writ step (or Shipping Label, You're Hired!, Special Deliveries) to open its quest in the quest log, on the map. Uses OneMoreQuest's log when it's loaded, else the game's.
+- Writ list: the Done column shows **active** for writs whose quest is in your log, and the **In quest log** check lists only those. Click an active writ to open its quest.
+
 ## 0.65.1
 - Right-clicking a crate no longer gets CrateCost blocked ("only available to the Blizzard UI"): it tried to cancel the targeting hand, which addons may not do. The hand now stays up, and the window's Fill button puts the bundle in it, which fills that crate and clears the hand in one click.
 

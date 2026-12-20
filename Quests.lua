@@ -58,3 +58,34 @@ function ns.CampQuestState()
   end
   return out
 end
+
+-- Opens a quest in the quest log, with the map: the first of `ids` that's in your log (a camp
+-- quest has one per faction). OneMoreQuest's log when it's loaded (its public API), else the
+-- game's. Returns false, with a chat line, when none is in your log.
+local omq
+function ns.OpenQuest(ids, name)
+  local id
+  for _, q in ipairs(ids) do
+    local ok, on = pcall(C_QuestLog.IsOnQuest, q)
+    if ok and on == true then id = q break end
+  end
+  if not id then
+    ns.Print((name or "That quest") .. " isn't in your quest log.")
+    return false
+  end
+  if omq == nil then
+    omq = OneMoreQuestAPI and OneMoreQuestAPI.GetInterface and OneMoreQuestAPI.GetInterface(1, "CrateCost") or false
+  end
+  if omq and omq.OpenQuest then
+    local ok, opened = pcall(omq.OpenQuest, id)
+    if ok and opened then return true end
+  end
+  if QuestMapFrame_OpenToQuestDetails then
+    if InCombatLockdown() and not (WorldMapFrame and WorldMapFrame:IsShown()) then
+      ns.Print("the game doesn't let an addon open the map in combat. Click again after the fight.")
+      return false
+    end
+    return pcall(QuestMapFrame_OpenToQuestDetails, id) == true
+  end
+  return false
+end

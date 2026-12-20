@@ -52,7 +52,7 @@ local frame, rows, headers, all = nil, {}, {}, nil
 local list, sealed = {}, {}
 -- prof: nil = all, "mine" = this character's professions, else a profession; rank likewise
 local view = { sort = "per", desc = false, search = "", prof = nil, rank = nil,
-  priced = false, owned = false, hideDone = false, offset = 0 }
+  priced = false, owned = false, hideDone = false, active = false, offset = 0 }
 
 local function Entries()
   if all then return all end
@@ -129,6 +129,13 @@ end
 local function Count(id)
   local ok, n = pcall(C_Item.GetItemCount, id, true)
   return ok and n or 0
+end
+
+-- the writ's quest is in your log: started, not handed in yet
+local function WritActive(e)
+  if not (C_QuestLog and C_QuestLog.IsOnQuest) then return false end
+  local ok, on = pcall(C_QuestLog.IsOnQuest, e.quest)
+  return ok and on == true
 end
 
 local function WritDone(e)
@@ -243,6 +250,7 @@ end
 local function Live()
   for _, e in ipairs(Entries()) do
     e.done = WritDone(e)
+    e.active = not e.done and WritActive(e)
     if ns.OwnedWhere then
       e.haveWrit, e.writWhere = ns.OwnedWhere(e.writ)
     else
@@ -851,7 +859,7 @@ local function SortValue(e, key)
   if key == "total" then return select(2, Route(e)) end
   if key == "per" then return select(3, Route(e)) end
   if key == "have" then return e.haveWrit * 1000 + e.haveItem end
-  if key == "done" then return e.done and 1 or 0 end
+  if key == "done" then return e.done and 2 or e.active and 1 or 0 end
   return e[key]
 end
 
@@ -994,7 +1002,8 @@ local function AddWritLines(tt, e, titled)
   AddFillLines(tt, e)
   tt:AddDoubleLine("Total", MoneyOr(e.total), 1, 0.82, 0, 1, 1, 1)
   AddRatingLine(tt, e)
-  if WritDone(e) then tt:AddLine("Done: each writ can be done once per character.", 0.25, 1, 0.25) end
+  if WritDone(e) then tt:AddLine("Done: each writ can be done once per character.", 0.25, 1, 0.25)
+  elseif WritActive(e) then tt:AddLine("In your quest log. Click to open the quest.", 0.38, 0.75, 1) end
 end
 
 -- The odds for envelope `s`, coloured: "Best 76%  Good 9%  Fair 16%" on one line, plus one
@@ -1109,7 +1118,12 @@ end
 
 local function RowClick(row)
   local e = row.entry
-  if not (e and IsShiftKeyDown()) then return end
+  if not e then return end
+  if not IsShiftKeyDown() then
+    -- an active writ: open its quest in the quest log, on the map
+    if WritActive(e) then ns.OpenQuest({ e.quest }, e.name) end
+    return
+  end
   if ITEM_COLS[ColumnAtCursor(row)] then
     ns.SearchAuctionator(e.item, ItemName(e.item))
   else
@@ -1206,7 +1220,7 @@ function Draw()
       if e.haveWrit > 0 then have = "|cff40ff40W|r " end
       if e.haveItem > 0 then have = have .. e.haveItem end
       c.have:SetText(have)
-      c.done:SetText(e.done and "|cff40ff40done|r" or "")
+      c.done:SetText(e.done and "|cff40ff40done|r" or e.active and "|cff60c0ffactive|r" or "")
       row:Show()
     else
       row:Hide()
@@ -1288,6 +1302,7 @@ function ns.RefreshWrits()
     if ok and view.priced and not e.writPrice then ok = false end
     if ok and Owning() and e.haveWrit == 0 then ok = false end
     if ok and view.hideDone and e.done then ok = false end
+    if ok and view.active and not e.active then ok = false end
     if ok and q ~= "" and not e.text:find(q, 1, true) then ok = false end
     if ok then
       e.sortValue = SortValue(e, view.sort)
@@ -1380,7 +1395,7 @@ local function Build()
   end)
   -- bag counts and done flags; prices are re-read on their own timer
   local pending = false
-  for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "UPDATE_FACTION" }) do
+  for _, ev in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_TURNED_IN", "UPDATE_FACTION", "QUEST_ACCEPTED", "QUEST_REMOVED" }) do
     if not (C_EventUtils and C_EventUtils.IsEventValid) or C_EventUtils.IsEventValid(ev) then
       pcall(frame.RegisterEvent, frame, ev)
     end
@@ -1431,9 +1446,12 @@ local function Build()
     "Only writs with an Auctionator price. The rest are rated on the item alone (marked *).", g1, s1)
   local g3, s3 = Flag("hideDone")
   local l2 = UI.Check(frame, "Hide done", l1, 8, "Writs you've done. Each writ can be done once per character.", g3, s3)
+  local g4, s4 = Flag("active")
+  local l3 = UI.Check(frame, "In quest log", l2, 8,
+    "Only the writs you've started and not handed in. Click one to open its quest.", g4, s4)
 
   -- Scan AH: the writs' and their items' listings (Depth.lua, shared with /crates)
-  frame.scanBtn = ScanButton(frame, l2, 14)
+  frame.scanBtn = ScanButton(frame, l3, 14)
 
   -- Buy | Craft: which way the list gets the item (per character)
   frame.routeToggle = UI.Toggle(frame, {

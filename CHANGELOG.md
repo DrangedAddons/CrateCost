@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.64.4
+- `/cratecost debug fill` also reports when a click misses the Fill button's secure cover: where the button and cover are, and what the mouse is over.
+
 ## 0.64.3
 - `/cratecost debug fill` prints what the Fill crates and Make containers buttons run on each click.
 

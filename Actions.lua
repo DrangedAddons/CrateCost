@@ -394,6 +394,31 @@ local function NewCover(sec, name)
   return c
 end
 
+-- /cratecost debug fill: where the cover is against its button, and what the mouse is over
+local function Rect(f)
+  local l, b, w, h = f:GetLeft(), f:GetBottom(), f:GetWidth(), f:GetHeight()
+  if not l then return "no position" end
+  local s = f:GetEffectiveScale()
+  return string.format("%.0f,%.0f %.0fx%.0f", l * s, b * s, w * s, h * s)
+end
+function ns.CoverReport(sec, why)
+  local run, c = sec.run, sec.cover
+  ns.Print(string.format("%s. button %s %s/%d, shown %s enabled %s", why, Rect(run), run:GetFrameStrata(),
+    run:GetFrameLevel(), tostring(run:IsVisible()), tostring(run:IsEnabled())))
+  if c then
+    ns.Print(string.format("cover %s %s/%d, shown %s mouse %s protected %s", Rect(c), c:GetFrameStrata(),
+      c:GetFrameLevel(), tostring(c:IsShown()), tostring(c:IsMouseEnabled()), tostring(c:IsProtected())))
+  else
+    ns.Print("no cover made yet")
+  end
+  if sec.coverErr then ns.Print("cover error: " .. tostring(sec.coverErr)) end
+  local foci = GetMouseFoci and GetMouseFoci() or { GetMouseFocus and GetMouseFocus() }
+  for _, f in ipairs(foci or {}) do
+    ns.Print("mouse over: " .. tostring(f.GetName and f:GetName() or "?") .. " "
+      .. tostring(f.GetFrameStrata and f:GetFrameStrata()) .. "/" .. tostring(f.GetFrameLevel and f:GetFrameLevel()))
+  end
+end
+
 -- `name` for the secure cover; `w` wide. sec.makeJob() (optional) makes the job on the first click.
 local function RunSection(parent, name, w)
   local sec = CreateFrame("Frame", nil, parent)
@@ -405,10 +430,11 @@ local function RunSection(parent, name, w)
   -- reached only with no cover over it, which is in combat
   run:SetScript("OnClick", function()
     if Combat() then ns.Print("the game doesn't let an addon use items in combat. Click again after the fight.") end
+    if ns.fillDebug then ns.CoverReport(sec, "plain button got the click") end
   end)
   sec.run = run
   -- puts the cover on (made here the first time, out of combat) while the button can be clicked
-  sec:SetScript("OnUpdate", function()
+  local function Cover()
     if Combat() or not run:IsEnabled() then return end
     local c = sec.cover
     if not c then
@@ -418,6 +444,13 @@ local function RunSection(parent, name, w)
     if not c:IsShown() and PlaceCover(c) then
       c:Show()
       c:SetScript("OnUpdate", TrackCover)
+    end
+  end
+  sec:SetScript("OnUpdate", function()
+    local ok, err = pcall(Cover)
+    if not ok and err ~= sec.coverErr then
+      sec.coverErr = err
+      if ns.fillDebug then ns.Print("cover error: " .. tostring(err)) end
     end
   end)
   local track = sec:CreateTexture(nil, "ARTWORK")

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.67.1
+- Shopping dock (ShoppingDock 0.17.1): hovering an item in the dock shows its tooltip.
+
 ## 0.67.0
 - Shopping dock (ShoppingDock 0.17.0): right-click an item in the auction house results for **Add to shopping list**, then pick a list.
 
